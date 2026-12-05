@@ -74,7 +74,13 @@ export function FlashCard({
   };
 
   return (
-    <Pressable onPress={handleFlip} style={styles.container}>
+    <Pressable
+      onPress={handleFlip}
+      style={styles.container}
+      accessibilityRole="button"
+      accessibilityLabel={isFlipped ? 'Tarjeta: ver el inglés' : 'Tarjeta: ver la traducción'}
+      accessibilityHint="Toca para girar la tarjeta"
+    >
       {!isFlipped ? (
         /* Front of card - ENGLISH word */
         <View style={[styles.card, styles.cardFront]}>
@@ -88,7 +94,12 @@ export function FlashCard({
           {pronunciation && (
             <Text style={styles.pronunciationText}>{pronunciation}</Text>
           )}
-          <Pressable onPress={handlePlayAudio} style={styles.audioButton}>
+          <Pressable
+            onPress={handlePlayAudio}
+            style={styles.audioButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Escuchar la pronunciación de ${word}`}
+          >
             <Text style={styles.audioIcon}>🔊</Text>
           </Pressable>
           <Text style={styles.tapHint}>¿Sabes qué significa? Toca para ver</Text>

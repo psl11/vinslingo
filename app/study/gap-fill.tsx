@@ -325,7 +325,11 @@ export default function GapFillScreen() {
       <View style={styles.studyContainer}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()}>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Salir de los ejercicios"
+          >
             <Text style={styles.closeButton}>✕</Text>
           </Pressable>
           <View style={styles.progressWrapper}>

@@ -139,9 +139,11 @@ export default function LearnScreen() {
               {stats?.total ?? 0} palabras disponibles
             </Text>
           </View>
-          <Pressable 
-            onPress={() => router.push('/search')} 
+          <Pressable
+            onPress={() => router.push('/search')}
             style={styles.searchButton}
+            accessibilityRole="button"
+            accessibilityLabel="Buscar vocabulario"
           >
             <Text style={styles.searchButtonText}>🔍</Text>
           </Pressable>

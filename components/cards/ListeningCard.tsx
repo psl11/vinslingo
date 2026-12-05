@@ -82,7 +82,12 @@ export function ListeningCard({
               </Text>
             )}
 
-            <Pressable style={styles.playButton} onPress={() => playWord(word)}>
+            <Pressable
+              style={styles.playButton}
+              onPress={() => playWord(word)}
+              accessibilityRole="button"
+              accessibilityLabel="Reproducir el audio de nuevo"
+            >
               <Text style={styles.playIcon}>🔊</Text>
               <Text style={styles.playText}>Reproducir de nuevo</Text>
             </Pressable>

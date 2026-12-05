@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAudio } from '../../hooks/useAudio';
 import { matchAnswer, MatchResult } from '../../lib/utils/fuzzyMatch';
+import { splitForCloze } from '../../lib/utils/cloze';
 
 interface ClozeCardProps {
   word: string;
@@ -14,22 +15,6 @@ interface ClozeCardProps {
   onResult: (result: MatchResult, userInput: string, hintsUsed: number) => void;
 }
 
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-// A cloze only works if the target word actually appears in the sentence;
-// otherwise there is nothing to blank out and the card would render the full
-// sentence with a stray gap. Callers use this to fall back to another mode
-// (e.g. irregular forms: "go" vs an example that says "went").
-export function canCloze(word: string, sentence?: string | null): boolean {
-  if (!word || !sentence) return false;
-  return new RegExp(`\\b${escapeRegExp(word)}\\b`, 'i').test(sentence);
-}
-
-// Recall-in-context: show the example sentence with the target word blanked and
-// let the user produce it. Recalling a word in a real sentence builds more
-// durable, transferable memory than translating it in isolation.
 export function ClozeCard({
   word,
   translation,
@@ -50,11 +35,7 @@ export function ClozeCard({
     return () => clearTimeout(timer);
   }, []);
 
-  // Blank out the word in the sentence (whole word, case-insensitive).
-  const blanked = sentence.replace(new RegExp(`\\b${escapeRegExp(word)}\\b`, 'gi'), '_____');
-  const parts = blanked.split('_____');
-  const before = parts[0] ?? sentence;
-  const after = parts.length > 1 ? parts.slice(1).join('_____') : '';
+  const { before, after } = splitForCloze(sentence, word);
 
   const handleSubmit = () => {
     if (input.trim().length === 0 || submitted) return;

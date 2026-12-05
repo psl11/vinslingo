@@ -5,7 +5,8 @@ import { FlashCard } from '../../components/cards/FlashCard';
 import { AnswerButtons } from '../../components/cards/AnswerButtons';
 import { TypingCard } from '../../components/cards/TypingCard';
 import { ListeningCard } from '../../components/cards/ListeningCard';
-import { ClozeCard, canCloze } from '../../components/cards/ClozeCard';
+import { ClozeCard } from '../../components/cards/ClozeCard';
+import { canCloze } from '../../lib/utils/cloze';
 import type { MatchResult } from '../../lib/utils/fuzzyMatch';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { useStudyStore } from '../../stores/useStudyStore';
@@ -373,7 +374,12 @@ export default function StudyScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={handleClose} style={styles.closeButton}>
+        <Pressable
+          onPress={handleClose}
+          style={styles.closeButton}
+          accessibilityRole="button"
+          accessibilityLabel="Salir de la sesión de estudio"
+        >
           <Text style={styles.closeText}>✕</Text>
         </Pressable>
         <View style={styles.progressContainer}>
