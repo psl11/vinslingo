@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
+import { normalizeForCompare } from '../../lib/utils/fuzzyMatch';
 
 interface GapFillCardProps {
   sentence: string;       // e.g. "I wanted to go, ___ it was raining."
@@ -33,8 +34,8 @@ export function GapFillCard({
   const isMultipleChoice = !!options && options.length > 0;
   const isCorrect = submitted && (
     isMultipleChoice
-      ? selected?.toLowerCase() === answer.toLowerCase()
-      : typedInput.trim().toLowerCase() === answer.toLowerCase()
+      ? normalizeForCompare(selected ?? '') === normalizeForCompare(answer)
+      : normalizeForCompare(typedInput) === normalizeForCompare(answer)
   );
 
   const handleSelectOption = (option: string) => {
@@ -49,8 +50,8 @@ export function GapFillCard({
 
     setSubmitted(true);
     const correct = isMultipleChoice
-      ? selected?.toLowerCase() === answer.toLowerCase()
-      : typedInput.trim().toLowerCase() === answer.toLowerCase();
+      ? normalizeForCompare(selected ?? '') === normalizeForCompare(answer)
+      : normalizeForCompare(typedInput) === normalizeForCompare(answer);
 
     if (hapticsEnabled) {
       if (correct) {

@@ -54,8 +54,22 @@ const LEVEL_THRESHOLDS = [
   { level: 7, xp: 20000, title: 'Maestro' },
 ];
 
-function getTodayDateString(): string {
-  return new Date().toISOString().split('T')[0];
+// Local calendar date (YYYY-MM-DD).
+// toISOString() returns the UTC date, so at UTC+1/+2 everything studied between
+// local midnight and 01:00/02:00 was attributed to the previous day, shifting
+// the daily stats and the streak. The rest of the app (progressService) already
+// works off local midnight, so this keeps day boundaries consistent.
+function getTodayDateString(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayDateString(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return getTodayDateString(d);
 }
 
 export const useUserStore = create<UserState>()(
@@ -137,9 +151,7 @@ export const useUserStore = create<UserState>()(
         
         if (state.lastStudyDate === today) return;
         
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toISOString().split('T')[0];
+        const yesterdayStr = getYesterdayDateString();
         
         const updates: Partial<UserState> = {
           todayXp: 0,
@@ -162,9 +174,7 @@ export const useUserStore = create<UserState>()(
         if (!state.profile) return;
         
         const today = getTodayDateString();
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toISOString().split('T')[0];
+        const yesterdayStr = getYesterdayDateString();
         
         let newStreak = state.profile.currentStreak;
         

@@ -52,10 +52,15 @@ export default function ProfileScreen() {
       
       if (data) {
         setProgress(data);
-        // Update local store with Supabase data
-        if (profile) {
+        // Read the profile at call time instead of from the closure: this
+        // function is captured by a useFocusEffect callback with empty deps,
+        // so a closure variable holds the FIRST render's value — usually null
+        // while auth was still loading, meaning the store never received the
+        // fresh server values.
+        const current = useUserStore.getState().profile;
+        if (current) {
           setProfile({
-            ...profile,
+            ...current,
             totalXp: data.totalXp,
             currentStreak: data.currentStreak,
             longestStreak: data.longestStreak,

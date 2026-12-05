@@ -53,7 +53,10 @@ export function calculateSM2(
     } else if (repetitions === 1) {
       interval = 6;
     } else {
-      interval = Math.round(interval * easeFactor);
+      // Floor at 1 day: a stored interval of 0 with repetitions >= 2 (corrupt or
+      // partially synced data) would otherwise stay 0 and reschedule the card
+      // for "now" forever.
+      interval = Math.max(1, Math.round(interval * easeFactor));
     }
     repetitions++;
   }

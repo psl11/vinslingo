@@ -122,7 +122,9 @@ export default function SearchScreen() {
     setExpandedId(prev => prev === id ? null : id);
   };
 
-  const renderItem = ({ item }: { item: SearchResultItem }) => {
+  // Memoized so FlatList doesn't re-render every visible row on each keystroke
+  // (typing updates `query`, which re-renders this screen).
+  const renderItem = useCallback(({ item }: { item: SearchResultItem }) => {
     const mastery = getMasteryInfo(item.mastery_level);
     const isExpanded = expandedId === item.id;
 
@@ -199,7 +201,9 @@ export default function SearchScreen() {
         )}
       </Pressable>
     );
-  };
+  }, [expandedId]);
+
+  const keyExtractor = useCallback((item: SearchResultItem) => item.id, []);
 
   const displayData = showRecent ? recentWords : results;
   const isLoading = showRecent ? isLoadingRecent : isSearching;
@@ -252,7 +256,7 @@ export default function SearchScreen() {
         <FlatList
           data={displayData}
           renderItem={renderItem}
-          keyExtractor={(item) => item.id}
+          keyExtractor={keyExtractor}
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled"
         />

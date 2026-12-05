@@ -28,26 +28,36 @@ export interface MatchInfo {
   normalizedAnswer: string;
 }
 
-// Normalize text for comparison: lowercase, trim, collapse whitespace
-function normalize(text: string): string {
+// Normalize text for comparison: lowercase, trim, collapse whitespace and fold
+// typographic apostrophes/quotes down to ASCII.
+//
+// The folding matters a lot on iOS: "Smart Punctuation" rewrites a typed ' as
+// U+2019, so "haven\u2019t" would never match the ASCII "haven't" stored in the
+// database and a correct answer got marked wrong.
+//
+// NOTE: the character classes use \u escapes deliberately. This regex used to
+// be written with literal curly quotes, which an editor flattened to two ASCII
+// apostrophes — making the replacement a silent no-op (' -> ').
+export function normalizeForCompare(text: string): string {
   return text
     .toLowerCase()
-    .trim()
+    .replace(/[\u2018\u2019\u02BC\u2032]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
     .replace(/\s+/g, ' ')
-    .replace(/['']/g, "'"); // normalize quotes
+    .trim();
 }
 
 // Compare user input against the correct answer
 // For multi-word answers (e.g. "make a decision"), also accepts without articles
 export function matchAnswer(input: string, correctAnswer: string): MatchInfo {
-  const normalizedInput = normalize(input);
+  const normalizedInput = normalizeForCompare(input);
   
   // The correct answer might contain slashes for alternatives (e.g. "hacer / realizar")
   // or parenthetical clarifications. We check against the primary word.
   const alternatives = correctAnswer
     .split('/')
     .map(s => s.trim())
-    .map(normalize);
+    .map(normalizeForCompare);
 
   let bestDistance = Infinity;
   let bestNormalized = alternatives[0];

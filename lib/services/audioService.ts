@@ -4,15 +4,25 @@ import * as Speech from 'expo-speech';
 // Player reused for URL-based audio (e.g. a vocabulary item's audio_url).
 let urlPlayer: AudioPlayer | null = null;
 
+// useAudio() calls this on mount, and a card component mounts per card, so
+// without this guard setAudioModeAsync fired once per card (20+ native calls
+// per session). The audio mode is global and only needs setting once.
+let audioModeReady: Promise<void> | null = null;
+
 export async function initAudio(): Promise<void> {
-  try {
-    await setAudioModeAsync({
-      playsInSilentMode: true,
-      shouldPlayInBackground: false,
-    });
-  } catch (error) {
-    console.error('Error initializing audio:', error);
-  }
+  if (audioModeReady) return audioModeReady;
+  audioModeReady = (async () => {
+    try {
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        shouldPlayInBackground: false,
+      });
+    } catch (error) {
+      console.error('Error initializing audio:', error);
+      audioModeReady = null; // allow a retry on the next mount
+    }
+  })();
+  return audioModeReady;
 }
 
 function releaseUrlPlayer(): void {

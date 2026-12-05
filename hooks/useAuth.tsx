@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useState,
   useCallback,
+  useMemo,
 } from 'react';
 import { supabase } from '../lib/supabase';
 import { useUserStore } from '../stores/useUserStore';
@@ -36,7 +37,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const { setProfile, clearProfile } = useUserStore();
+  // Subscribe to the two actions only. useUserStore() with no selector would
+  // re-render this provider — and therefore the whole app tree it wraps — on
+  // every user-store change (XP, streak, daily stats). Action references are
+  // stable, so these selectors never trigger a re-render.
+  const setProfile = useUserStore((s) => s.setProfile);
+  const clearProfile = useUserStore((s) => s.clearProfile);
 
   const loadUserProfile = useCallback(async (userId: string) => {
     try {
@@ -182,16 +188,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const value: AuthContextValue = {
-    user,
-    session,
-    isLoading,
-    isAuthenticated: !!session,
-    signIn,
-    signUp,
-    signOut,
-    resetPassword,
-  };
+  // Memoized so consumers don't re-render on every provider render.
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      session,
+      isLoading,
+      isAuthenticated: !!session,
+      signIn,
+      signUp,
+      signOut,
+      resetPassword,
+    }),
+    [user, session, isLoading, signIn, signUp, signOut, resetPassword]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -141,6 +141,27 @@ async function runMigrations(): Promise<void> {
   } catch (error) {
     console.log('user_vocabulary dedup/unique migration:', error);
   }
+
+  // Same treatment for user_gap_fill: exercise_id is the natural key and is
+  // filtered/joined on in nearly every gap-fill query (progress updates, stats,
+  // mistake lists) but had no index at all, so each of those did a full scan.
+  // The UNIQUE index both speeds them up and guarantees one row per exercise.
+  try {
+    await db.execAsync(`
+      DELETE FROM user_gap_fill
+      WHERE id NOT IN (
+        SELECT id FROM (
+          SELECT id, MAX(last_attempted_at) AS keep FROM user_gap_fill
+          GROUP BY exercise_id
+        )
+      );
+    `);
+    await db.execAsync(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_user_gap_fill_exercise_unique ON user_gap_fill(exercise_id)'
+    );
+  } catch (error) {
+    console.log('user_gap_fill dedup/unique migration:', error);
+  }
 }
 
 async function seedGapFillExercises(): Promise<void> {

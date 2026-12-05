@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
+import { normalizeForCompare } from '../../lib/utils/fuzzyMatch';
 
 interface WordFormationCardProps {
   sentence: string;       // "The experiment was a great ___."
@@ -34,7 +35,7 @@ export function WordFormationCard({
 
   const isMultipleChoice = !!options && options.length > 0;
   const userAnswer = isMultipleChoice ? selected : typedInput.trim();
-  const isCorrect = submitted && userAnswer?.toLowerCase() === answer.toLowerCase();
+  const isCorrect = submitted && normalizeForCompare(userAnswer ?? '') === normalizeForCompare(answer);
 
   const handleSubmit = () => {
     if (submitted) return;
@@ -42,7 +43,7 @@ export function WordFormationCard({
     if (!isMultipleChoice && typedInput.trim().length === 0) return;
 
     setSubmitted(true);
-    const correct = (isMultipleChoice ? selected : typedInput.trim())?.toLowerCase() === answer.toLowerCase();
+    const correct = normalizeForCompare((isMultipleChoice ? selected : typedInput) ?? '') === normalizeForCompare(answer);
 
     if (hapticsEnabled) {
       Haptics.notificationAsync(

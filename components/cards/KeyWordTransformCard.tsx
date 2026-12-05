@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
+import { normalizeForCompare } from '../../lib/utils/fuzzyMatch';
 
 interface KeyWordTransformCardProps {
   originalSentence: string;  // "I last saw her three years ago."
@@ -13,10 +14,6 @@ interface KeyWordTransformCardProps {
   cefrLevel?: string;
   answerEs?: string;
   onResult: (isCorrect: boolean) => void;
-}
-
-function normalise(s: string): string {
-  return s.toLowerCase().replace(/['']/g, "'").replace(/\s+/g, ' ').trim();
 }
 
 export function KeyWordTransformCard({
@@ -35,12 +32,12 @@ export function KeyWordTransformCard({
   const inputRef = useRef<TextInput>(null);
   const { hapticsEnabled } = useSettingsStore();
 
-  const isCorrect = submitted && normalise(typedInput) === normalise(answer);
+  const isCorrect = submitted && normalizeForCompare(typedInput) === normalizeForCompare(answer);
 
   const handleSubmit = () => {
     if (submitted || typedInput.trim().length === 0) return;
     setSubmitted(true);
-    const correct = normalise(typedInput) === normalise(answer);
+    const correct = normalizeForCompare(typedInput) === normalizeForCompare(answer);
     if (hapticsEnabled) {
       Haptics.notificationAsync(
         correct ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error
