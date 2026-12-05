@@ -18,6 +18,15 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// A cloze only works if the target word actually appears in the sentence;
+// otherwise there is nothing to blank out and the card would render the full
+// sentence with a stray gap. Callers use this to fall back to another mode
+// (e.g. irregular forms: "go" vs an example that says "went").
+export function canCloze(word: string, sentence?: string | null): boolean {
+  if (!word || !sentence) return false;
+  return new RegExp(`\\b${escapeRegExp(word)}\\b`, 'i').test(sentence);
+}
+
 // Recall-in-context: show the example sentence with the target word blanked and
 // let the user produce it. Recalling a word in a real sentence builds more
 // durable, transferable memory than translating it in isolation.

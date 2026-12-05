@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, SafeAreaView, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FlashCard } from '../../components/cards/FlashCard';
 import { AnswerButtons } from '../../components/cards/AnswerButtons';
 import { TypingCard } from '../../components/cards/TypingCard';
 import { ListeningCard } from '../../components/cards/ListeningCard';
-import { ClozeCard } from '../../components/cards/ClozeCard';
+import { ClozeCard, canCloze } from '../../components/cards/ClozeCard';
 import type { MatchResult } from '../../lib/utils/fuzzyMatch';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { useStudyStore } from '../../stores/useStudyStore';
@@ -36,6 +36,11 @@ export default function StudyScreen() {
   const [noCards, setNoCards] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [cardKey, setCardKey] = useState(0);
+  // Re-entrancy guards: these handlers are async, so a fast double-tap could
+  // otherwise answer the same card twice (skipping a card) or award XP and
+  // streak twice. Refs are used because they update immediately, unlike state.
+  const isAnsweringRef = useRef(false);
+  const isFinishingRef = useRef(false);
 
   const {
     currentSession,
@@ -56,21 +61,15 @@ export default function StudyScreen() {
   const currentIndex = currentSession?.currentIndex ?? 0;
   const isRetry = isCurrentCardRetry();
 
-  // Reset flip state and force FlashCard remount when card changes
+  // Reset per-card UI state when the card changes. Resetting responseStart
+  // here is what makes the recorded response time correct in typing/listening/
+  // cloze modes, which never flip (previously it stayed at screen-mount time,
+  // so response times grew across the whole session).
   useEffect(() => {
     setIsFlipped(false);
     setCardKey(prev => prev + 1);
+    setResponseStart(Date.now());
   }, [currentIndex]);
-
-  // Debug: log current card data
-  useEffect(() => {
-    if (currentCard) {
-      console.log('📇 Current card:', { 
-        word: currentCard.word, 
-        translation: currentCard.translation 
-      });
-    }
-  }, [currentCard]);
 
   useEffect(() => {
     async function loadCards() {
@@ -141,34 +140,37 @@ export default function StudyScreen() {
   };
 
   const handleAnswer = async (quality: SimpleQuality) => {
-    const responseTimeMs = Date.now() - responseStart;
-    
-    // Penalize retried cards: cap at 'good' and downgrade 'good' to 'hard' for SM2
-    const effectiveQuality: SimpleQuality = isRetry && quality === 'good' ? 'hard' : quality;
-    
-    // Save progress for this card to database
-    await saveCardProgress(effectiveQuality);
-    
-    // Update session state
-    answerCard(effectiveQuality, responseTimeMs);
-    setIsFlipped(false);
-    
-    // Check if session is complete
-    const hasMore = nextCard();
-    if (!hasMore) {
-      setShowSummary(true);
+    if (isAnsweringRef.current) return;
+    isAnsweringRef.current = true;
+    try {
+      const responseTimeMs = Date.now() - responseStart;
+
+      // Penalize retried cards: cap at 'good' and downgrade 'good' to 'hard' for SM2
+      const effectiveQuality: SimpleQuality = isRetry && quality === 'good' ? 'hard' : quality;
+
+      // Save progress for this card to database
+      await saveCardProgress(effectiveQuality);
+
+      // Update session state
+      answerCard(effectiveQuality, responseTimeMs);
+      setIsFlipped(false);
+
+      // Check if session is complete
+      const hasMore = nextCard();
+      if (!hasMore) {
+        setShowSummary(true);
+      }
+    } finally {
+      isAnsweringRef.current = false;
     }
   };
 
   const saveCardProgress = async (quality: SimpleQuality) => {
-    if (!currentCard) {
-      console.log('⚠️ No current card to save');
-      return;
-    }
-    
+    if (!currentCard) return;
+
+    const cardId = currentCard.id;
+
     try {
-      console.log('💾 Saving progress for:', currentCard.word, '(ID:', currentCard.id, ')');
-      
       const { updateUserVocabularyAfterReview } = await import('../../lib/database/queries');
       const { syncVocabularyProgress } = await import('../../lib/services/progressService');
       const { calculateSM2 } = await import('../../lib/srs/sm2');
@@ -196,21 +198,20 @@ export default function StudyScreen() {
         isCorrect: qualityNum >= 3,
       };
       
-      // Save to local SQLite
-      await updateUserVocabularyAfterReview(currentCard.id, progressData);
-      console.log('✅ Saved to local DB');
-      
-      // Sync to Supabase
-      await syncVocabularyProgress(currentCard.id, progressData);
-      console.log('✅ Synced to Supabase');
-      
-    } catch (error) {
-      console.error('❌ Error saving progress:', error);
-    }
-  };
+      // Save to local SQLite (offline-first source of truth) — this must finish
+      // before we advance, it's a fast local write.
+      await updateUserVocabularyAfterReview(cardId, progressData);
 
-  const saveAllProgress = async () => {
-    console.log('💾 Session progress saved');
+      // Push to Supabase WITHOUT blocking the UI: this is 2-3 network
+      // round-trips and the card must not wait for it. syncVocabularyProgress
+      // already queues the change locally if it fails, so fire-and-forget is
+      // safe and nothing is lost offline.
+      void syncVocabularyProgress(cardId, progressData).catch((error) => {
+        console.error('Background Supabase sync failed (queued for retry):', error);
+      });
+    } catch (error) {
+      console.error('Error saving progress:', error);
+    }
   };
 
   const handleClose = () => {
@@ -222,8 +223,9 @@ export default function StudyScreen() {
         {
           text: 'Abandonar',
           style: 'destructive',
-          onPress: async () => {
-            await saveAllProgress();
+          // Each card's progress is already persisted as it's answered, so
+          // there's nothing extra to flush here.
+          onPress: () => {
             endSession();
             router.back();
           },
@@ -233,32 +235,32 @@ export default function StudyScreen() {
   };
 
   const handleFinish = async () => {
+    // Guard against a double-tap awarding XP/streak twice.
+    if (isFinishingRef.current) return;
+    isFinishingRef.current = true;
+
     const sessionDuration = Math.round((Date.now() - (currentSession?.startedAt || Date.now())) / 1000);
     const xpEarned = stats.correct * 10;
     const studyMinutes = Math.max(1, Math.round(sessionDuration / 60));
+    const sessionType = currentSession?.type || 'lesson';
+    const cardsCompleted = stats.completed;
+    const cardsCorrect = stats.correct;
 
     // Update streak BEFORE addXp (which sets lastStudyDate = today)
     checkAndUpdateStreak();
     addXp(xpEarned);
     addStudyTime(studyMinutes);
-    addCardsStudied(stats.completed);
+    addCardsStudied(cardsCompleted);
 
-    // Save study session to Supabase
-    try {
-      const { saveStudySession } = await import('../../lib/services/progressService');
-      
-      await saveStudySession(
-        currentSession?.type || 'lesson',
-        stats.completed,
-        stats.correct,
-        sessionDuration,
-        xpEarned
-      );
-      console.log('✅ Session saved to Supabase');
-    } catch (error) {
-      console.error('❌ Error saving session:', error);
-    }
-    
+    // Persist the session to Supabase in the background. saveStudySession does
+    // several network round-trips (insert + XP + streak) and queues locally on
+    // failure, so don't make the user wait on the summary screen for it.
+    import('../../lib/services/progressService')
+      .then(({ saveStudySession }) =>
+        saveStudySession(sessionType, cardsCompleted, cardsCorrect, sessionDuration, xpEarned)
+      )
+      .catch((error) => console.error('Background session save failed (queued):', error));
+
     setShowSummary(false);
     endSession();
     router.back();
@@ -395,12 +397,12 @@ export default function StudyScreen() {
             cefrLevel={currentCard.cefr_level}
             onResult={handleTypingResult}
           />
-        ) : isClozeMode && currentCard.example_sentence ? (
+        ) : isClozeMode && canCloze(currentCard.word, currentCard.example_sentence) ? (
           <ClozeCard
             key={cardKey}
             word={currentCard.word}
             translation={currentCard.translation}
-            sentence={currentCard.example_sentence}
+            sentence={currentCard.example_sentence!}
             sentenceTranslation={currentCard.example_translation}
             cefrLevel={currentCard.cefr_level}
             onResult={handleTypingResult}

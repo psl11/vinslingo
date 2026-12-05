@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, SafeAreaView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { GapFillCard } from '../../components/cards/GapFillCard';
@@ -11,6 +11,19 @@ import { useUserStore } from '../../stores/useUserStore';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 
 type GapFillMode = 'choose' | 'type' | null;
+
+// Options are stored as a JSON string. A malformed value would otherwise throw
+// during render (no error boundary), taking down the whole screen.
+function parseOptions(raw?: string | null): string[] | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as string[]) : undefined;
+  } catch {
+    console.warn('Invalid options JSON in gap_fill_exercises:', raw);
+    return undefined;
+  }
+}
 
 const CATEGORY_CONFIG: Record<string, { emoji: string; title: string; subtitle: string; description: string; hasModeSelect: boolean }> = {
   connector: {
@@ -53,6 +66,7 @@ export default function GapFillScreen() {
   const [results, setResults] = useState<boolean[]>([]);
   const [showSummary, setShowSummary] = useState(false);
   const [cardKey, setCardKey] = useState(0);
+  const isAdvancingRef = useRef(false);
 
   const cardLimit = limit ? parseInt(limit, 10) : 15;
   const categoryId = category || 'connector';
@@ -67,6 +81,11 @@ export default function GapFillScreen() {
         ? await getGapFillMistakes(cardLimit)
         : await getGapFillExercises(categoryId, cardLimit, selectedCEFRLevels, sourceFilter);
       setExercises(data);
+      // A reload is a new set of exercises: reset progress so currentIndex can
+      // never point past the (possibly shorter) new list.
+      setCurrentIndex(0);
+      setResults([]);
+      setShowSummary(false);
     } catch (error) {
       console.error('Error loading gap-fill exercises:', error);
     } finally {
@@ -84,25 +103,33 @@ export default function GapFillScreen() {
   }, [mode, config.hasModeSelect, loadExercises, isMistakesMode]);
 
   const handleResult = async (isCorrect: boolean) => {
-    const exercise = exercises[currentIndex];
-    if (!exercise) return;
+    // Re-entrancy guard: this is async, so a double-tap on "Continuar" would
+    // otherwise award XP twice and skip an exercise.
+    if (isAdvancingRef.current) return;
+    isAdvancingRef.current = true;
+    try {
+      const exercise = exercises[currentIndex];
+      if (!exercise) return;
 
-    await updateGapFillProgress(exercise.id, isCorrect);
-    setResults(prev => [...prev, isCorrect]);
+      await updateGapFillProgress(exercise.id, isCorrect);
+      setResults(prev => [...prev, isCorrect]);
 
-    // Update streak BEFORE addXp (which sets lastStudyDate = today)
-    checkAndUpdateStreak();
-    if (isCorrect) {
-      addXp(10);
-    }
-    addCardsStudied(1);
+      // Update streak BEFORE addXp (which sets lastStudyDate = today)
+      checkAndUpdateStreak();
+      if (isCorrect) {
+        addXp(10);
+      }
+      addCardsStudied(1);
 
-    const nextIndex = currentIndex + 1;
-    if (nextIndex >= exercises.length) {
-      setShowSummary(true);
-    } else {
-      setCurrentIndex(nextIndex);
-      setCardKey(prev => prev + 1);
+      const nextIndex = currentIndex + 1;
+      if (nextIndex >= exercises.length) {
+        setShowSummary(true);
+      } else {
+        setCurrentIndex(nextIndex);
+        setCardKey(prev => prev + 1);
+      }
+    } finally {
+      isAdvancingRef.current = false;
     }
   };
 
@@ -211,13 +238,22 @@ export default function GapFillScreen() {
 
   // Exercise screen
   const currentExercise = exercises[currentIndex];
+  // Defensive: if the index ever outruns the list (e.g. exercises reloaded),
+  // don't crash the render — show the loader until state settles.
+  if (!currentExercise) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#4F46E5" />
+        </View>
+      </SafeAreaView>
+    );
+  }
   // In mistakes mode, use exercise's own category; otherwise use URL param
   const exerciseCategory = isMistakesMode ? currentExercise.category : categoryId;
   // For mode-select categories, use chosen mode; for others, determine automatically
   const effectiveMode = mode || (exerciseCategory === 'error_correction' ? 'choose' : 'type');
-  const options = effectiveMode === 'choose'
-    ? JSON.parse(currentExercise.options || '[]') as string[]
-    : undefined;
+  const options = effectiveMode === 'choose' ? parseOptions(currentExercise.options) : undefined;
 
   const renderCard = () => {
     switch (exerciseCategory) {

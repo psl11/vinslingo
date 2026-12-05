@@ -30,7 +30,7 @@ export function ListeningCard({
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
   const inputRef = useRef<TextInput>(null);
   const { hapticsEnabled } = useSettingsStore();
-  const { playWord } = useAudio();
+  const { playWord, soundEnabled } = useAudio();
 
   // Play the word when the card appears, then focus the input.
   useEffect(() => {
@@ -75,6 +75,12 @@ export function ListeningCard({
         {!submitted ? (
           <>
             <Text style={styles.prompt}>🎧 Escucha y escribe</Text>
+
+            {!soundEnabled && (
+              <Text style={styles.soundOffWarning}>
+                🔇 El sonido está desactivado. Actívalo en Perfil → Sonido para oír la palabra.
+              </Text>
+            )}
 
             <Pressable style={styles.playButton} onPress={() => playWord(word)}>
               <Text style={styles.playIcon}>🔊</Text>
@@ -186,6 +192,11 @@ const styles = StyleSheet.create({
   },
   cefrBadgeText: { fontSize: 12, fontWeight: '700', color: '#4F46E5' },
   prompt: { fontSize: 16, fontWeight: '600', color: '#6B7280', marginBottom: 20 },
+  soundOffWarning: {
+    fontSize: 13, color: '#92400E', backgroundColor: '#FEF3C7',
+    borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12,
+    textAlign: 'center', marginBottom: 16,
+  },
   playButton: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     backgroundColor: '#EEF2FF', borderRadius: 16, paddingVertical: 18, paddingHorizontal: 28, marginBottom: 24,

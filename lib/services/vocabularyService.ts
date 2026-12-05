@@ -100,6 +100,44 @@ export async function syncVocabularyFromSupabase(): Promise<number> {
   }
 }
 
+// Re-downloading the whole vocabulary (~2800 rows over several Supabase pages
+// plus as many SQLite upserts) on every single app launch made startup slow for
+// no benefit: the shared vocabulary rarely changes. Only sync when the local
+// copy is empty or the last sync is older than this TTL.
+// Migrations delete the 'vocabulary_last_sync' key when they add columns, which
+// forces a full re-sync on the next launch — that's the intended escape hatch.
+const VOCAB_SYNC_TTL_MS = 12 * 60 * 60 * 1000; // 12h
+
+export async function syncVocabularyIfStale(): Promise<number> {
+  const count = await getLocalVocabularyCount();
+
+  let lastSync = 0;
+  try {
+    const rows = await runQuery<{ value: string }>(
+      "SELECT value FROM sync_metadata WHERE key = 'vocabulary_last_sync'"
+    );
+    lastSync = rows[0] ? parseInt(rows[0].value, 10) || 0 : 0;
+  } catch {
+    lastSync = 0;
+  }
+
+  const isFresh = count > 0 && lastSync > 0 && Date.now() - lastSync < VOCAB_SYNC_TTL_MS;
+  if (isFresh) {
+    console.log('⏭️  Vocabulary is fresh, skipping sync');
+    return 0;
+  }
+
+  const synced = await syncVocabularyFromSupabase();
+
+  await runStatement(
+    `INSERT OR REPLACE INTO sync_metadata (key, value, updated_at)
+     VALUES ('vocabulary_last_sync', ?, ?)`,
+    [String(Date.now()), Date.now()]
+  );
+
+  return synced;
+}
+
 export async function getLocalVocabularyCount(): Promise<number> {
   const result = await runQuery<{ count: number }>(
     'SELECT COUNT(*) as count FROM vocabulary'

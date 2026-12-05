@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, AppState } from 'react-native';
 import * as Network from 'expo-network';
 import { getDatabase } from '../lib/database/client';
-import { syncVocabularyFromSupabase, getLocalVocabularyCount } from '../lib/services/vocabularyService';
+import { syncVocabularyIfStale, getLocalVocabularyCount } from '../lib/services/vocabularyService';
 import { syncUserProgress } from '../lib/services/syncService';
 import { getPendingSyncItems } from '../lib/database/queries';
 import { AuthProvider, useAuth } from '../hooks/useAuth';
@@ -43,9 +43,11 @@ function RootLayoutNav() {
         setOnlineStatus(isConnected);
         
         if (isConnected) {
-          // Siempre sincronizar cuando hay conexión
+          // Sincronizar solo si el vocabulario local está vacío o caducado
+          // (ver syncVocabularyIfStale): antes se re-descargaban las ~2800
+          // palabras en cada arranque, retrasando el splash sin necesidad.
           setInitStatus(localCount === 0 ? 'Descargando vocabulario...' : 'Actualizando vocabulario...');
-          await syncVocabularyFromSupabase();
+          await syncVocabularyIfStale();
           
           // Also sync any pending offline changes
           const pendingItems = await getPendingSyncItems();
