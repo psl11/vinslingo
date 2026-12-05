@@ -30,6 +30,8 @@ interface SearchResultItem {
   mastery_level?: number;
   times_correct?: number;
   times_incorrect?: number;
+  next_review_at?: number;
+  interval_days?: number;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -42,6 +44,25 @@ const CATEGORY_LABELS: Record<string, string> = {
   confusing_pair: 'Confusing Pairs',
   collocation: 'Collocations',
 };
+
+// Relative due-date label for the per-word progress detail.
+function formatNextReview(ts?: number): string {
+  if (!ts) return 'sin programar';
+  const days = Math.ceil((ts - Date.now()) / 86_400_000);
+  if (days <= 0) return 'pendiente ahora';
+  if (days === 1) return 'mañana';
+  if (days < 30) return `en ${days} días`;
+  const months = Math.round(days / 30);
+  return months === 1 ? 'en 1 mes' : `en ${months} meses`;
+}
+
+const MASTERY_FILTERS = [
+  { key: 'all', label: 'Todas' },
+  { key: '1', label: 'Aprendiendo' },
+  { key: '2', label: 'Repasando' },
+  { key: '3', label: 'Dominadas' },
+] as const;
+type MasteryFilter = (typeof MASTERY_FILTERS)[number]['key'];
 
 function getMasteryInfo(level?: number): { label: string; color: string; bg: string } {
   if (level === undefined || level === null) return { label: 'Nueva', color: '#6B7280', bg: '#F3F4F6' };
@@ -59,6 +80,7 @@ export default function SearchScreen() {
   const [hasSearched, setHasSearched] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showRecent, setShowRecent] = useState(true);
+  const [masteryFilter, setMasteryFilter] = useState<MasteryFilter>('all');
   const [recentWords, setRecentWords] = useState<SearchResultItem[]>([]);
   const [isLoadingRecent, setIsLoadingRecent] = useState(true);
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -192,10 +214,26 @@ export default function SearchScreen() {
             )}
 
             {item.times_correct !== undefined && item.times_correct !== null && (
-              <View style={styles.statsRow}>
-                <Text style={styles.statText}>✅ {item.times_correct} correctas</Text>
-                <Text style={styles.statText}>❌ {item.times_incorrect ?? 0} incorrectas</Text>
-              </View>
+              <>
+                <View style={styles.statsRow}>
+                  <Text style={styles.statText}>✅ {item.times_correct} correctas</Text>
+                  <Text style={styles.statText}>❌ {item.times_incorrect ?? 0} incorrectas</Text>
+                  {(() => {
+                    const total = (item.times_correct ?? 0) + (item.times_incorrect ?? 0);
+                    if (total === 0) return null;
+                    const pct = Math.round(((item.times_correct ?? 0) / total) * 100);
+                    return <Text style={styles.statText}>🎯 {pct}%</Text>;
+                  })()}
+                </View>
+                <View style={styles.srsRow}>
+                  <Text style={styles.srsText}>
+                    🗓️ Próximo repaso: {formatNextReview(item.next_review_at)}
+                  </Text>
+                  {!!item.interval_days && (
+                    <Text style={styles.srsText}>⏱️ Intervalo: {item.interval_days}d</Text>
+                  )}
+                </View>
+              </>
             )}
           </View>
         )}
@@ -205,7 +243,11 @@ export default function SearchScreen() {
 
   const keyExtractor = useCallback((item: SearchResultItem) => item.id, []);
 
-  const displayData = showRecent ? recentWords : results;
+  const baseData = showRecent ? recentWords : results;
+  const displayData =
+    masteryFilter === 'all'
+      ? baseData
+      : baseData.filter((w) => String(w.mastery_level ?? 0) === masteryFilter);
   const isLoading = showRecent ? isLoadingRecent : isSearching;
 
   return (
@@ -244,7 +286,25 @@ export default function SearchScreen() {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
           {showRecent ? '🕐 Estudiadas recientemente' : `${results.length} resultados`}
+          {masteryFilter !== 'all' ? ` · ${displayData.length} filtradas` : ''}
         </Text>
+      </View>
+
+      {/* Mastery filter */}
+      <View style={styles.filterRow}>
+        {MASTERY_FILTERS.map((f) => (
+          <Pressable
+            key={f.key}
+            style={[styles.filterChip, masteryFilter === f.key && styles.filterChipSelected]}
+            onPress={() => setMasteryFilter(f.key)}
+            accessibilityRole="button"
+            accessibilityLabel={`Filtrar por ${f.label}`}
+          >
+            <Text style={[styles.filterChipText, masteryFilter === f.key && styles.filterChipTextSelected]}>
+              {f.label}
+            </Text>
+          </Pressable>
+        ))}
       </View>
 
       {/* Results */}
@@ -484,6 +544,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 16,
     marginTop: 4,
+  },
+  srsRow: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+    gap: 3,
+  },
+  srsText: {
+    fontSize: 12,
+    color: '#4F46E5',
+    fontWeight: '500',
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingBottom: 10,
+    flexWrap: 'wrap',
+  },
+  filterChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  filterChipSelected: {
+    backgroundColor: '#4F46E5',
+    borderColor: '#4F46E5',
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#6B7280',
+  },
+  filterChipTextSelected: {
+    color: '#FFFFFF',
   },
   statText: {
     fontSize: 12,

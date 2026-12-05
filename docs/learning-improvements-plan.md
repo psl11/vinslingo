@@ -37,34 +37,44 @@ Accesible desde *Repasar* → "📄 Contexto"; cae a modo escritura si la palabr
 no tiene frase de ejemplo.
 - `components/cards/ClozeCard.tsx`, `app/study/[id].tsx`, `app/(tabs)/review.tsx`.
 
+### 6. Meta de palabras nuevas/día + recordatorio
+Ajuste `newCardsPerDay` (5/10/20/∞, por defecto 10) que limita cuánto material
+nuevo entra en la Sesión Inteligente; los repasos **nunca** se limitan, porque
+saltarse repasos due es lo que de verdad daña la retención. Recordatorio diario
+local a la hora elegida (08:00/14:00/18:00/21:00) vía `expo-notifications`,
+sincronizado al arrancar para que sobreviva a reinicios.
+- `stores/useSettingsStore.ts`, `lib/database/queries.ts` (`countNewCardsToday`),
+  `lib/services/vocabularyService.ts`, `lib/services/notificationService.ts`,
+  `lib/utils/time.ts`, `app/_layout.tsx`, `app/(tabs)/profile.tsx`.
+
+### 7. Panel de progreso por palabra
+El navegador de vocabulario ahora muestra, al expandir cada palabra: precisión
+(%), aciertos/fallos, **próximo repaso** en lenguaje natural ("en 3 días") e
+intervalo SRS actual. Añadido filtro por nivel de dominio
+(Todas / Aprendiendo / Repasando / Dominadas).
+- `lib/services/vocabularyService.ts` (columnas SRS), `app/search.tsx`.
+
+### 8. Racha con protecciones (streak freeze)
+Un día perdido consume una "protección" (🛡️, 2 por semana, recarga semanal) en
+vez de romper la racha; dos o más días seguidos la rompen igualmente, y nunca se
+gasta una protección en una racha ya irrecuperable. Visible en Inicio.
+- `lib/utils/streak.ts` (lógica pura, 11 tests), `stores/useUserStore.ts`,
+  `app/(tabs)/index.tsx`.
+
 ---
 
 ## 🔜 Propuestas pendientes
 
-### 6. Meta de palabras nuevas/día + recordatorio — **impacto medio**
-- **Qué:** límite configurable de palabras nuevas por día (evita sobrecarga) y
-  notificación diaria a `reminderTime` (el ajuste existe pero no tiene efecto).
-- **Por qué:** dosificar el material nuevo y la constancia diaria son claves en
-  SRS; los recordatorios elevan la adherencia.
-- **Enfoque:** respetar un `newCardsPerDay` en los loaders (contar nuevas
-  introducidas hoy); integrar `expo-notifications` para el recordatorio local.
-- **Esfuerzo:** medio (requiere `expo-notifications` + permisos).
-
-### 7. Panel de progreso por palabra y categoría — **impacto medio**
-- **Qué:** detalle con historial de aciertos/fallos, nivel de dominio y próxima
-  revisión por palabra; mapa de calor por categoría.
-- **Por qué:** la visibilidad del progreso motiva y orienta el estudio.
-- **Esfuerzo:** medio. **Riesgo:** bajo (solo lectura).
-
-### 8. Mecánica de racha mejorada (streak freeze) — **impacto bajo-medio**
-- **Qué:** "congelar" la racha un día perdido (1-2/semana) y avisar cuando la
-  racha está en riesgo.
-- **Por qué:** reduce el abandono por romper la racha.
-- **Esfuerzo:** bajo-medio. **Riesgo:** bajo.
-
 ### 9. Modos escucha/contexto también en lecciones nuevas — **impacto bajo**
-- Hoy están en *Repasar*. Ofrecerlos también al aprender palabras nuevas desde
-  *Aprender* ampliaría su uso (cuidando no saturar la UI de botones).
+Hoy están en *Repasar*. Ofrecerlos también al aprender palabras nuevas desde
+*Aprender* ampliaría su uso (cuidando no saturar la UI de botones).
+
+### 10. Auditoría del contenido de Supabase — **pendiente de ejecutar**
+Las frases de ejemplo y las canciones viven solo en Supabase. Herramientas ya
+listas: `npm run export:db` + `npm run validate:content` (acepta JSON o CSV).
+Mayor riesgo detectado a priori: letras de canciones posiblemente inventadas o
+mal atribuidas si se generaron con IA — el script las vuelca para verificación
+manual, porque la autenticidad no es automatizable.
 
 ---
 

@@ -10,7 +10,7 @@ import { Button } from '../../components/ui/Button';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { todayXp, todayMinutes, todayCardsStudied, profile, resetIfNewDay } = useUserStore();
+  const { todayXp, todayMinutes, todayCardsStudied, profile, resetIfNewDay, streakFreezes, lastFreezeUsedAt } = useUserStore();
   const { dailyGoalMinutes, cardsPerSession } = useSettingsStore();
   const { getCurrentLevel } = useUserStore();
   const levelInfo = getCurrentLevel();
@@ -35,11 +35,27 @@ export default function HomeScreen() {
       <Card style={styles.streakCard}>
         <View style={styles.streakContent}>
           <Text style={styles.streakEmoji}>🔥</Text>
-          <View>
+          <View style={styles.streakInfo}>
             <Text style={styles.streakNumber}>{streak}</Text>
             <Text style={styles.streakLabel}>días de racha</Text>
           </View>
+          <View
+            style={styles.freezeBadge}
+            accessibilityLabel={`${streakFreezes} protecciones de racha disponibles`}
+          >
+            <Text style={styles.freezeEmoji}>🛡️</Text>
+            <Text style={styles.freezeCount}>{streakFreezes}</Text>
+          </View>
         </View>
+        {lastFreezeUsedAt ? (
+          <Text style={styles.freezeNote}>
+            🛡️ Usaste una protección: tu racha sigue intacta.
+          </Text>
+        ) : (
+          <Text style={styles.freezeNote}>
+            Las protecciones salvan tu racha si fallas un día. Se recargan cada semana.
+          </Text>
+        )}
       </Card>
 
       {/* Daily Progress */}
@@ -142,6 +158,32 @@ const styles = StyleSheet.create({
   },
   streakEmoji: {
     fontSize: 48,
+  },
+  streakInfo: {
+    flex: 1,
+  },
+  freezeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  freezeEmoji: {
+    fontSize: 16,
+  },
+  freezeCount: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  freezeNote: {
+    fontSize: 12,
+    color: '#B45309',
+    marginTop: 10,
+    lineHeight: 16,
   },
   streakNumber: {
     fontSize: 32,

@@ -9,6 +9,8 @@ interface SettingsState {
   // Preferencias de estudio
   dailyGoalMinutes: number;
   cardsPerSession: number;
+  // Cap on brand-new words introduced per day (0 = no limit).
+  newCardsPerDay: number;
   
   // Filtro de niveles CEFR
   selectedCEFRLevels: CEFRLevel[];
@@ -28,6 +30,7 @@ interface SettingsState {
   // Acciones
   setDailyGoal: (minutes: number) => void;
   setCardsPerSession: (count: number) => void;
+  setNewCardsPerDay: (count: number) => void;
   toggleNotifications: () => void;
   setReminderTime: (time: string) => void;
   toggleSound: () => void;
@@ -42,6 +45,7 @@ interface SettingsState {
 const DEFAULT_SETTINGS = {
   dailyGoalMinutes: 10,
   cardsPerSession: 20,
+  newCardsPerDay: 10,
   notificationsEnabled: true,
   reminderTime: '09:00',
   soundEnabled: true,
@@ -59,6 +63,8 @@ export const useSettingsStore = create<SettingsState>()(
       setDailyGoal: (minutes) => set({ dailyGoalMinutes: minutes }),
       
       setCardsPerSession: (count) => set({ cardsPerSession: count }),
+
+      setNewCardsPerDay: (count) => set({ newCardsPerDay: Math.max(0, count) }),
       
       toggleNotifications: () => set((state) => ({ 
         notificationsEnabled: !state.notificationsEnabled 

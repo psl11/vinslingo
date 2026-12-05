@@ -93,13 +93,46 @@ function junk(s: string): string | null {
   return null;
 }
 
+
+// Minimal RFC4180 CSV reader so a dashboard CSV export works as-is
+// (quoted fields, escaped quotes, embedded newlines).
+function parseCsv(text: string): VocabRow[] {
+  const rows: string[][] = [];
+  let field = '';
+  let row: string[] = [];
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else quoted = false;
+      } else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (c !== '\r') field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+
+  const header = rows.shift();
+  if (!header) return [];
+  return rows
+    .filter((r) => r.some((v) => v !== ''))
+    .map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), r[i] ?? ''])) as unknown as VocabRow);
+}
+
 // ─── data loading ────────────────────────────────────────────────────
 async function loadRows(): Promise<VocabRow[]> {
-  const fileArg = process.argv[2];
+  const fileArg = process.argv.find((a) => !a.startsWith('-') && /\.(json|csv)$/i.test(a));
   if (fileArg) {
-    const raw = JSON.parse(readFileSync(fileArg, 'utf8'));
-    const rows = Array.isArray(raw) ? raw : raw.data;
-    if (!Array.isArray(rows)) throw new Error('El JSON debe ser un array o { data: [...] }');
+    const text = readFileSync(fileArg, 'utf8');
+    const rows = /\.csv$/i.test(fileArg) ? parseCsv(text) : (() => {
+      const raw = JSON.parse(text);
+      const r = Array.isArray(raw) ? raw : raw.data;
+      if (!Array.isArray(r)) throw new Error('El JSON debe ser un array o { data: [...] }');
+      return r as VocabRow[];
+    })();
     console.log(`📄 Cargadas ${rows.length} filas desde ${fileArg}`);
     return rows;
   }
@@ -157,8 +190,29 @@ function run(rows: VocabRow[]) {
 
   const sentenceSeen = new Map<string, number>();
   const songSeen = new Map<string, number>();
+  const wordSeen = new Map<string, string[]>();
+
+  // Integrity / metadata
+  const badCefr: any[] = [];          // missing or non-standard CEFR level
+  const noTranslation: any[] = [];    // the word itself has no Spanish translation
+  const exampleIsLyric: any[] = [];   // example sentence duplicated from the song
+  const ratioOff: any[] = [];         // translation suspiciously shorter/longer
+  const looksUntranslated: any[] = [];// "Spanish" that looks like English
+  const VALID_CEFR = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
 
   for (const r of rows) {
+    // duplicate vocabulary entries for the same word
+    if (nonEmpty(r.word)) {
+      const key = norm(r.word);
+      wordSeen.set(key, [...(wordSeen.get(key) || []), r.id]);
+    }
+    if (!VALID_CEFR.has((r.cefr_level || '').toUpperCase())) {
+      badCefr.push({ id: r.id, word: r.word, detail: `cefr_level="${r.cefr_level ?? ''}"` });
+    }
+    if (!nonEmpty((r as any).translation)) {
+      noTranslation.push({ id: r.id, word: r.word, detail: 'sin traducción al español' });
+    }
+
     const s1 = r.example_sentence, t1 = r.example_translation;
     const s2 = r.example_sentence_2, t2 = r.example_translation_2;
 
@@ -179,6 +233,28 @@ function run(rows: VocabRow[]) {
       if (nonEmpty(t) && norm(s) === norm(t)) untranslated.push({ id: r.id, word: r.word });
       const j = junk(s) || (nonEmpty(t) ? junk(t) : null);
       if (j) junkExample.push({ id: r.id, word: r.word, detail: j });
+      if (nonEmpty(t)) {
+        // A translation far shorter/longer than the original is usually
+        // truncated, or a different sentence altogether.
+        const ratio = t.length / s.length;
+        if (ratio < 0.45 || ratio > 2.2) {
+          ratioOff.push({ id: r.id, word: r.word, detail: `ratio ${ratio.toFixed(2)} ("${t.slice(0, 40)}…")` });
+        }
+        // Spanish with no Spanish-specific characters AND mostly the same
+        // tokens as the English is probably not translated at all.
+        const hasEsChars = /[áéíóúñü¿¡]/i.test(t);
+        const enTokens = new Set(norm(s).split(/\W+/).filter((w) => w.length > 3));
+        const esTokens = norm(t).split(/\W+/).filter((w) => w.length > 3);
+        const overlap = esTokens.length
+          ? esTokens.filter((w) => enTokens.has(w)).length / esTokens.length
+          : 0;
+        if (!hasEsChars && overlap > 0.6 && esTokens.length >= 3) {
+          looksUntranslated.push({ id: r.id, word: r.word, detail: `${Math.round(overlap * 100)}% de palabras iguales al inglés` });
+        }
+      }
+      if (nonEmpty(r.song_lyric) && norm(s) === norm(r.song_lyric)) {
+        exampleIsLyric.push({ id: r.id, word: r.word, detail: 'frase de ejemplo = letra de canción' });
+      }
       if (A1A2.has(r.cefr_level || '') && s.split(/\s+/).length > 14) {
         longForLevel.push({ id: r.id, word: r.word, detail: `${s.split(/\s+/).length} palabras (${r.cefr_level})` });
       }
@@ -248,9 +324,46 @@ function run(rows: VocabRow[]) {
     if (withSong.length > 40) console.log(`   … +${withSong.length - 40} canciones más`);
   }
 
+  const dupWords = [...wordSeen.entries()]
+    .filter(([, ids]) => ids.length > 1)
+    .map(([w, ids]) => ({ id: ids.join(','), word: w, detail: `${ids.length} entradas duplicadas` }));
+
+  console.log('\n════════ INTEGRIDAD / METADATOS ════════');
+  report('Palabra duplicada en vocabulary', dupWords, 'error');
+  report('Nivel CEFR ausente o inválido', badCefr, 'error');
+  report('Palabra sin traducción', noTranslation, 'error');
+  report('Frase de ejemplo copiada de la letra', exampleIsLyric, 'warn');
+  report('Traducción con longitud sospechosa (¿truncada?)', ratioOff, 'warn');
+  report('Traducción que parece sin traducir', looksUntranslated, 'warn');
+
   console.log('\n════════════════════════════════════════');
   console.log(`  Filas: ${rows.length}   Errores: ${errors}   Avisos: ${warnings}`);
   console.log('════════════════════════════════════════');
+
+  // Compact, shareable digest (no lyrics/content, just counts) so the result
+  // can be pasted into a review without leaking the corpus.
+  console.log('\n──── RESUMEN PARA COMPARTIR ────');
+  const withExample = rows.filter((r) => nonEmpty(r.example_sentence)).length;
+  const withExample2 = rows.filter((r) => nonEmpty(r.example_sentence_2)).length;
+  console.log(JSON.stringify({
+    filas: rows.length,
+    con_ejemplo: withExample,
+    con_ejemplo_2: withExample2,
+    con_cancion: withSong.length,
+    errores: errors,
+    avisos: warnings,
+    detalle: {
+      frase_traduccion_desparejada: orphanSentence.length,
+      sin_traducir: untranslated.length,
+      palabra_ausente_en_ejemplo: wordNotInExample.length,
+      traduccion_sospechosa: ratioOff.length + looksUntranslated.length,
+      cancion_sin_atribucion: songNoAttribution.length,
+      palabra_ausente_en_letra: wordNotInLyric.length,
+      letra_larga: songTooLong.length,
+      palabras_duplicadas: dupWords.length,
+      cefr_invalido: badCefr.length,
+    },
+  }, null, 2));
 }
 
 loadRows().then(run).catch((e) => {

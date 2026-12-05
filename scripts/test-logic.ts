@@ -15,6 +15,16 @@ import { calculateSM2, getEstimatedIntervals, formatInterval, QUALITY_MAP } from
 import { matchAnswer, normalizeForCompare } from '../lib/utils/fuzzyMatch';
 import { canCloze, splitForCloze } from '../lib/utils/cloze';
 import { generateUUID } from '../lib/utils/uuid';
+import {
+  MAX_STREAK_FREEZES,
+  daysBetween,
+  refillFreezes,
+  resolveStreakOnOpen,
+  streakAfterStudy,
+  toLocalDateString,
+  weekKey,
+} from '../lib/utils/streak';
+import { parseReminderTime } from '../lib/utils/time';
 
 // ─── SM-2 ────────────────────────────────────────────────────────────
 test('SM2: a failed answer resets repetitions and reviews again tomorrow', () => {
@@ -153,5 +163,98 @@ test('generateUUID returns distinct, well-formed v4 ids', () => {
   assert.equal(ids.size, 500, 'collision in 500 ids');
   for (const id of ids) {
     assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  }
+});
+
+// ─── Streaks ─────────────────────────────────────────────────────────
+test('toLocalDateString uses the local calendar date, not UTC', () => {
+  // 00:30 local on the 5th must be the 5th, even though it may be the 4th UTC.
+  const d = new Date(2026, 11, 5, 0, 30);
+  assert.equal(toLocalDateString(d), '2026-12-05');
+});
+
+test('daysBetween counts whole days and survives month/year ends', () => {
+  assert.equal(daysBetween('2026-12-05', '2026-12-05'), 0);
+  assert.equal(daysBetween('2026-12-05', '2026-12-06'), 1);
+  assert.equal(daysBetween('2026-11-30', '2026-12-01'), 1);
+  assert.equal(daysBetween('2026-12-31', '2027-01-01'), 1);
+  assert.equal(daysBetween('2026-12-06', '2026-12-05'), -1);
+});
+
+test('daysBetween is unaffected by DST shifts', () => {
+  // Spain springs forward on 2026-03-29; the gap is still one day.
+  assert.equal(daysBetween('2026-03-28', '2026-03-29'), 1);
+  assert.equal(daysBetween('2026-03-29', '2026-03-30'), 1);
+});
+
+test('streak survives when you studied today or yesterday', () => {
+  const intact = resolveStreakOnOpen({ currentStreak: 7, lastStudyDate: '2026-12-04', freezes: 2 }, '2026-12-05');
+  assert.equal(intact.currentStreak, 7);
+  assert.equal(intact.usedFreeze, false);
+  assert.equal(intact.freezes, 2, 'no freeze should be spent');
+});
+
+test('one missed day spends a freeze and keeps the streak', () => {
+  const r = resolveStreakOnOpen({ currentStreak: 10, lastStudyDate: '2026-12-03', freezes: 2 }, '2026-12-05');
+  assert.equal(r.currentStreak, 10);
+  assert.equal(r.usedFreeze, true);
+  assert.equal(r.freezes, 1);
+  assert.equal(r.broken, false);
+});
+
+test('one missed day with no freezes left breaks the streak', () => {
+  const r = resolveStreakOnOpen({ currentStreak: 10, lastStudyDate: '2026-12-03', freezes: 0 }, '2026-12-05');
+  assert.equal(r.currentStreak, 0);
+  assert.equal(r.broken, true);
+});
+
+test('two or more missed days always break the streak, freezes or not', () => {
+  const r = resolveStreakOnOpen({ currentStreak: 30, lastStudyDate: '2026-12-01', freezes: 2 }, '2026-12-05');
+  assert.equal(r.currentStreak, 0);
+  assert.equal(r.broken, true);
+  assert.equal(r.freezes, 2, 'a freeze should not be wasted on an unsalvageable streak');
+});
+
+test('resolveStreakOnOpen is a no-op without history', () => {
+  const r = resolveStreakOnOpen({ currentStreak: 0, lastStudyDate: null, freezes: 2 }, '2026-12-05');
+  assert.equal(r.currentStreak, 0);
+  assert.equal(r.broken, false);
+});
+
+test('streakAfterStudy increments only once per day', () => {
+  assert.equal(streakAfterStudy(4, '2026-12-04', '2026-12-05'), 5, 'studied yesterday -> +1');
+  assert.equal(streakAfterStudy(5, '2026-12-05', '2026-12-05'), 5, 'already studied today -> unchanged');
+  assert.equal(streakAfterStudy(9, '2026-12-01', '2026-12-05'), 1, 'chain broken -> restart at 1');
+  assert.equal(streakAfterStudy(0, null, '2026-12-05'), 1, 'first ever session');
+});
+
+test('freezes refill once per week and not within the same week', () => {
+  const monday = new Date(2026, 11, 7);
+  const friday = new Date(2026, 11, 11);
+  const nextWeek = new Date(2026, 11, 14);
+
+  const wk = weekKey(monday);
+  assert.equal(weekKey(friday), wk, 'same ISO week');
+  assert.notEqual(weekKey(nextWeek), wk, 'new ISO week');
+
+  const spent = refillFreezes(wk, 0, friday);
+  assert.equal(spent.freezes, 0, 'must not refill mid-week');
+
+  const refilled = refillFreezes(wk, 0, nextWeek);
+  assert.equal(refilled.freezes, MAX_STREAK_FREEZES);
+  assert.equal(refilled.week, weekKey(nextWeek));
+});
+
+// ─── Reminder time parsing ───────────────────────────────────────────
+test('parseReminderTime accepts valid HH:MM', () => {
+  assert.deepEqual(parseReminderTime('08:00'), { hour: 8, minute: 0 });
+  assert.deepEqual(parseReminderTime('21:30'), { hour: 21, minute: 30 });
+  assert.deepEqual(parseReminderTime('9:05'), { hour: 9, minute: 5 });
+  assert.deepEqual(parseReminderTime(' 18:15 '), { hour: 18, minute: 15 });
+});
+
+test('parseReminderTime falls back to 09:00 on invalid input', () => {
+  for (const bad of ['', 'abc', '25:00', '12:99', '7', '7:5', '12-30', null as any, undefined as any]) {
+    assert.deepEqual(parseReminderTime(bad), { hour: 9, minute: 0 }, `input: ${JSON.stringify(bad)}`);
   }
 });

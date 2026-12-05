@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { runQuery, runStatement, getDatabase } from '../database/client';
-import { VocabularyItem, getNewVocabulary } from '../database/queries';
+import { VocabularyItem, getNewVocabulary, countNewCardsToday } from '../database/queries';
 
 export interface SupabaseVocabulary {
   id: string;
@@ -254,12 +254,21 @@ export async function getDifficultVocabularyCount(): Promise<number> {
 // pure blocks of either. Falls back to whatever is available on each side.
 export async function getSmartSession(
   limit: number = 20,
-  cefrLevels?: string[]
+  cefrLevels?: string[],
+  newCardsPerDay: number = 0
 ): Promise<VocabularyItem[]> {
   const reviewTarget = Math.ceil(limit * 0.7);
   const due = await getDueVocabulary(reviewTarget, cefrLevels);
 
-  const remaining = limit - due.length;
+  let remaining = limit - due.length;
+
+  // Honour the daily new-card budget (0 = unlimited). Reviews are never capped:
+  // skipping due reviews is what actually hurts retention.
+  if (newCardsPerDay > 0) {
+    const introducedToday = await countNewCardsToday();
+    remaining = Math.min(remaining, Math.max(0, newCardsPerDay - introducedToday));
+  }
+
   const fresh = remaining > 0 ? await getNewVocabulary(remaining, cefrLevels) : [];
 
   const combined = [...due, ...fresh];
@@ -291,12 +300,15 @@ export interface SearchResult {
   mastery_level?: number;
   times_correct?: number;
   times_incorrect?: number;
+  next_review_at?: number;
+  interval_days?: number;
 }
 
 export async function searchVocabulary(query: string, limit: number = 50): Promise<SearchResult[]> {
   const searchTerm = `%${query}%`;
   return runQuery<SearchResult>(
-    `SELECT v.*, uv.mastery_level, uv.times_correct, uv.times_incorrect
+    `SELECT v.*, uv.mastery_level, uv.times_correct, uv.times_incorrect,
+            uv.next_review_at, uv.interval_days
      FROM vocabulary v
      LEFT JOIN user_vocabulary uv ON v.id = uv.vocabulary_id
      WHERE v.word LIKE ? OR v.translation LIKE ?
@@ -310,7 +322,8 @@ export async function searchVocabulary(query: string, limit: number = 50): Promi
 
 export async function getAllLearnedVocabulary(limit: number = 100, offset: number = 0): Promise<SearchResult[]> {
   return runQuery<SearchResult>(
-    `SELECT v.*, uv.mastery_level, uv.times_correct, uv.times_incorrect
+    `SELECT v.*, uv.mastery_level, uv.times_correct, uv.times_incorrect,
+            uv.next_review_at, uv.interval_days
      FROM vocabulary v
      INNER JOIN user_vocabulary uv ON v.id = uv.vocabulary_id
      ORDER BY uv.last_reviewed_at DESC

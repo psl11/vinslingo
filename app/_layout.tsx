@@ -9,6 +9,8 @@ import { syncUserProgress } from '../lib/services/syncService';
 import { getPendingSyncItems } from '../lib/database/queries';
 import { AuthProvider, useAuth } from '../hooks/useAuth';
 import { useSyncStore } from '../stores/useSyncStore';
+import { useSettingsStore } from '../stores/useSettingsStore';
+import { syncDailyReminder } from '../lib/services/notificationService';
 
 export default function RootLayout() {
   return (
@@ -26,6 +28,8 @@ function RootLayoutNav() {
   const router = useRouter();
 
   const { setOnlineStatus } = useSyncStore();
+  const notificationsEnabled = useSettingsStore((st) => st.notificationsEnabled);
+  const reminderTime = useSettingsStore((st) => st.reminderTime);
   const appState = useRef(AppState.currentState);
 
   // Initialize database and sync vocabulary
@@ -72,6 +76,13 @@ function RootLayoutNav() {
     
     initialize();
   }, []);
+
+  // Keep the daily reminder in sync with settings. Runs on start so the OS
+  // schedule survives reboots/reinstalls and any change made while offline.
+  useEffect(() => {
+    if (isInitializing) return;
+    syncDailyReminder(notificationsEnabled, reminderTime);
+  }, [isInitializing, notificationsEnabled, reminderTime]);
 
   // Sync pending changes when app comes to foreground
   useEffect(() => {

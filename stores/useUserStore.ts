@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  MAX_STREAK_FREEZES,
+  todayString as getTodayDateString,
+  refillFreezes,
+  resolveStreakOnOpen,
+  streakAfterStudy,
+} from '../lib/utils/streak';
 
 interface UserProfile {
   id: string;
@@ -27,6 +34,12 @@ interface UserState {
   todayMinutes: number;
   todayCardsStudied: number;
   lastStudyDate: string | null;
+
+  // Streak freezes: absorb a single missed day so one busy day doesn't wipe a
+  // long streak. Refilled once per ISO week.
+  streakFreezes: number;
+  freezesWeek: string | null;
+  lastFreezeUsedAt: string | null;
   
   // Acciones
   setProfile: (profile: UserProfile) => void;
@@ -54,24 +67,6 @@ const LEVEL_THRESHOLDS = [
   { level: 7, xp: 20000, title: 'Maestro' },
 ];
 
-// Local calendar date (YYYY-MM-DD).
-// toISOString() returns the UTC date, so at UTC+1/+2 everything studied between
-// local midnight and 01:00/02:00 was attributed to the previous day, shifting
-// the daily stats and the streak. The rest of the app (progressService) already
-// works off local midnight, so this keeps day boundaries consistent.
-function getTodayDateString(date: Date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function getYesterdayDateString(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return getTodayDateString(d);
-}
-
 export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
@@ -83,6 +78,9 @@ export const useUserStore = create<UserState>()(
       todayMinutes: 0,
       todayCardsStudied: 0,
       lastStudyDate: null,
+      streakFreezes: MAX_STREAK_FREEZES,
+      freezesWeek: null,
+      lastFreezeUsedAt: null,
 
       setProfile: (profile) => {
         set({ profile, isAuthenticated: true, isLoading: false });
@@ -148,53 +146,55 @@ export const useUserStore = create<UserState>()(
       resetIfNewDay: () => {
         const state = get();
         const today = getTodayDateString();
-        
+
         if (state.lastStudyDate === today) return;
-        
-        const yesterdayStr = getYesterdayDateString();
-        
+
+        // Refill freezes if a new week started, then see whether the streak
+        // survives the gap (a single missed day can spend a freeze).
+        const { freezes, week } = refillFreezes(state.freezesWeek, state.streakFreezes);
+        const resolution = resolveStreakOnOpen(
+          {
+            currentStreak: state.profile?.currentStreak ?? 0,
+            lastStudyDate: state.lastStudyDate,
+            freezes,
+          },
+          today
+        );
+
         const updates: Partial<UserState> = {
           todayXp: 0,
           todayMinutes: 0,
           todayCardsStudied: 0,
+          streakFreezes: resolution.freezes,
+          freezesWeek: week,
         };
-        
-        if (state.profile && state.lastStudyDate !== yesterdayStr) {
-          updates.profile = {
-            ...state.profile,
-            currentStreak: 0,
-          };
+
+        if (resolution.usedFreeze) {
+          updates.lastFreezeUsedAt = today;
         }
-        
-        set(updates as any);
+
+        if (state.profile && state.profile.currentStreak !== resolution.currentStreak) {
+          updates.profile = { ...state.profile, currentStreak: resolution.currentStreak };
+        }
+
+        set(updates as Partial<UserState>);
       },
 
       checkAndUpdateStreak: () => {
         const state = get();
         if (!state.profile) return;
-        
-        const today = getTodayDateString();
-        const yesterdayStr = getYesterdayDateString();
-        
-        let newStreak = state.profile.currentStreak;
-        
-        if (state.lastStudyDate === today) {
-          // Ya estudió hoy, no cambiar streak
-        } else if (state.lastStudyDate === yesterdayStr) {
-          // Estudió ayer, incrementar streak
-          newStreak = state.profile.currentStreak + 1;
-        } else {
-          // No estudió ayer, resetear streak a 1 (está estudiando ahora)
-          newStreak = 1;
-        }
-        
-        const longestStreak = Math.max(newStreak, state.profile.longestStreak);
-        
+
+        const newStreak = streakAfterStudy(
+          state.profile.currentStreak,
+          state.lastStudyDate,
+          getTodayDateString()
+        );
+
         set({
           profile: {
             ...state.profile,
             currentStreak: newStreak,
-            longestStreak,
+            longestStreak: Math.max(newStreak, state.profile.longestStreak),
           },
         });
       },

@@ -18,6 +18,9 @@ interface UserProgress {
   todayCards: number;
 }
 
+const REMINDER_TIMES = ['08:00', '14:00', '18:00', '21:00'];
+const NEW_CARD_LIMITS = [5, 10, 20, 0];
+
 export default function ProfileScreen() {
   const router = useRouter();
   const { profile, getCurrentLevel, setProfile } = useUserStore();
@@ -33,6 +36,10 @@ export default function ProfileScreen() {
     toggleSound,
     toggleHaptics,
     toggleCEFRLevel,
+    reminderTime,
+    setReminderTime,
+    newCardsPerDay,
+    setNewCardsPerDay,
   } = useSettingsStore();
 
   const [progress, setProgress] = useState<UserProgress | null>(null);
@@ -194,6 +201,47 @@ export default function ProfileScreen() {
             {themeMode === 'light' ? '☀️ Claro' : 
              themeMode === 'dark' ? '🌙 Oscuro' : '⚙️ Sistema'}
           </Text>
+        </View>
+
+        {notificationsEnabled && (
+          <View style={[styles.settingRow, { flexDirection: 'column', alignItems: 'flex-start' }]}>
+            <Text style={[styles.settingLabel, { marginBottom: 10 }]}>⏰ Hora del recordatorio</Text>
+            <View style={styles.chipRow}>
+              {REMINDER_TIMES.map((t) => (
+                <Pressable
+                  key={t}
+                  style={[styles.chip, reminderTime === t && styles.chipSelected]}
+                  onPress={() => setReminderTime(t)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Recordatorio a las ${t}`}
+                >
+                  <Text style={[styles.chipText, reminderTime === t && styles.chipTextSelected]}>{t}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        <View style={[styles.settingRow, { flexDirection: 'column', alignItems: 'flex-start' }]}>
+          <Text style={[styles.settingLabel, { marginBottom: 4 }]}>🆕 Palabras nuevas al día</Text>
+          <Text style={styles.settingHint}>
+            Limita cuánto material nuevo entra cada día en la Sesión Inteligente. Los repasos nunca se limitan.
+          </Text>
+          <View style={styles.chipRow}>
+            {NEW_CARD_LIMITS.map((n) => (
+              <Pressable
+                key={n}
+                style={[styles.chip, newCardsPerDay === n && styles.chipSelected]}
+                onPress={() => setNewCardsPerDay(n)}
+                accessibilityRole="button"
+                accessibilityLabel={n === 0 ? 'Sin límite de palabras nuevas' : `${n} palabras nuevas al día`}
+              >
+                <Text style={[styles.chipText, newCardsPerDay === n && styles.chipTextSelected]}>
+                  {n === 0 ? '∞' : n}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         <View style={[styles.settingRow, styles.lastRow, { flexDirection: 'column', alignItems: 'flex-start' }]}>
@@ -385,6 +433,37 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#D1D5DB',
     marginTop: 4,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF',
+  },
+  chipSelected: {
+    borderColor: '#4F46E5',
+    backgroundColor: '#EEF2FF',
+  },
+  chipText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6B7280',
+  },
+  chipTextSelected: {
+    color: '#4F46E5',
+  },
+  settingHint: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    marginBottom: 10,
+    lineHeight: 16,
   },
   cefrContainer: {
     flexDirection: 'row',

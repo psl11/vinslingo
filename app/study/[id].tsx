@@ -54,7 +54,7 @@ export default function StudyScreen() {
     isCurrentCardRetry,
   } = useStudyStore();
   
-  const { selectedCEFRLevels } = useSettingsStore();
+  const { selectedCEFRLevels, newCardsPerDay } = useSettingsStore();
   const { addXp, addStudyTime, addCardsStudied, checkAndUpdateStreak } = useUserStore();
 
   const currentCard = getCurrentCard();
@@ -86,7 +86,7 @@ export default function StudyScreen() {
         } else if (id === 'difficult') {
           cards = await getDifficultVocabulary(cardLimit, selectedCEFRLevels);
         } else if (id === 'smart') {
-          cards = await getSmartSession(cardLimit, selectedCEFRLevels);
+          cards = await getSmartSession(cardLimit, selectedCEFRLevels, newCardsPerDay);
         } else {
           cards = await getVocabularyForLesson(id || 'ngsl', cardLimit, selectedCEFRLevels);
         }
@@ -109,7 +109,7 @@ export default function StudyScreen() {
     return () => {
       endSession();
     };
-  }, [id, selectedCEFRLevels, selectedReviewCategories]);
+  }, [id, selectedCEFRLevels, selectedReviewCategories, newCardsPerDay]);
 
   const handleFlip = (flipped: boolean) => {
     setIsFlipped(flipped);

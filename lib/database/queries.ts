@@ -166,6 +166,19 @@ export async function updateUserVocabularyAfterReview(
   }
 }
 
+// How many words were introduced today (a user_vocabulary row is created the
+// first time a word is answered). Used to honour the daily new-card limit:
+// introducing too much new material at once is what makes SRS backlogs blow up.
+export async function countNewCardsToday(): Promise<number> {
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const result = await getOne<{ count: number }>(
+    'SELECT COUNT(*) as count FROM user_vocabulary WHERE created_at >= ?',
+    [todayStart.getTime()]
+  );
+  return result?.count ?? 0;
+}
+
 function calculateMasteryLevel(repetitions: number, interval: number): number {
   // 0 = new, 1 = learning, 2 = reviewing, 3 = mastered
   if (repetitions === 0) return 0;
