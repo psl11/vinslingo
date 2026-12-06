@@ -25,45 +25,63 @@ export async function cancelDailyReminder(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
 }
 
-export async function scheduleDailyReminder(time: string): Promise<boolean> {
-  const granted = await requestNotificationPermission();
-  if (!granted) return false;
-
-  await ensureAndroidChannel();
-  // Cancel first so repeated syncs can't stack duplicate reminders.
-  await Notifications.cancelAllScheduledNotificationsAsync();
-
-  const { hour, minute } = parseReminderTime(time);
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: '¡Hora de practicar inglés! 📚',
-      body: 'Unos minutos hoy mantienen tu racha viva.',
-    },
-    trigger: {
-      type: SchedulableTriggerInputTypes.DAILY,
-      hour,
-      minute,
-      channelId: ANDROID_CHANNEL_ID,
-    },
-  });
-  return true;
+export interface SyncReminderOptions {
+  /**
+   * Whether it's OK to show the OS permission dialog. Startup passes false:
+   * `notificationsEnabled` defaults to true, so prompting there would ask for
+   * notification permission on the very first launch, before the user has seen
+   * the app — the surest way to get it denied. Only an explicit opt-in in
+   * Settings prompts.
+   */
+  prompt?: boolean;
 }
 
 /**
- * Keep the OS-level schedule in sync with the user's settings. Called on app
- * start (so the reminder survives reboots/reinstalls) and whenever the
- * notification toggle or reminder time changes.
- * Returns false if reminders were requested but the OS denied permission.
+ * Make the OS schedule match the user's settings.
+ * Returns false when reminders are on but permission is missing.
  */
-export async function syncDailyReminder(enabled: boolean, time: string): Promise<boolean> {
+export async function syncDailyReminder(
+  enabled: boolean,
+  time: string,
+  options: SyncReminderOptions = {}
+): Promise<boolean> {
   try {
     if (!enabled) {
       await cancelDailyReminder();
       return true;
     }
-    return await scheduleDailyReminder(time);
+
+    const granted = options.prompt
+      ? await requestNotificationPermission()
+      : (await Notifications.getPermissionsAsync()).granted;
+
+    if (!granted) return false;
+
+    await ensureAndroidChannel();
+    // Cancel first so repeated syncs can't stack duplicate reminders.
+    await Notifications.cancelAllScheduledNotificationsAsync();
+
+    const { hour, minute } = parseReminderTime(time);
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: '¡Hora de practicar inglés! 📚',
+        body: 'Unos minutos hoy mantienen tu racha viva.',
+      },
+      trigger: {
+        type: SchedulableTriggerInputTypes.DAILY,
+        hour,
+        minute,
+        channelId: ANDROID_CHANNEL_ID,
+      },
+    });
+    return true;
   } catch (error) {
     console.error('Error syncing daily reminder:', error);
     return false;
   }
+}
+
+/** Opt-in path from Settings: may show the permission dialog. */
+export function enableDailyReminder(time: string): Promise<boolean> {
+  return syncDailyReminder(true, time, { prompt: true });
 }

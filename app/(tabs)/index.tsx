@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useUserStore } from '../../stores/useUserStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
+import { todayString } from '../../lib/utils/streak';
 import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { Button } from '../../components/ui/Button';
@@ -47,7 +48,7 @@ export default function HomeScreen() {
             <Text style={styles.freezeCount}>{streakFreezes}</Text>
           </View>
         </View>
-        {lastFreezeUsedAt ? (
+        {lastFreezeUsedAt === todayString() ? (
           <Text style={styles.freezeNote}>
             🛡️ Usaste una protección: tu racha sigue intacta.
           </Text>

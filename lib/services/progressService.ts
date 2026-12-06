@@ -39,7 +39,6 @@ export async function syncVocabularyProgress(
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      console.log('⚠️ No authenticated user, skipping Supabase sync');
       return;
     }
 
@@ -71,7 +70,6 @@ export async function syncVocabularyProgress(
         .eq('id', existing.id);
 
       if (error) throw error;
-      console.log('☁️ Updated vocabulary progress in Supabase');
     } else {
       // Insert new record
       const { error } = await supabase
@@ -90,7 +88,6 @@ export async function syncVocabularyProgress(
         });
 
       if (error) throw error;
-      console.log('☁️ Inserted vocabulary progress in Supabase');
     }
   } catch (error) {
     console.error('❌ Error syncing to Supabase, queuing for later:', error);

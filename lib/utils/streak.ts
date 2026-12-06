@@ -32,6 +32,14 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
+/** Shift a YYYY-MM-DD date by whole days. */
+export function addDaysToDateString(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() + days);
+  return toLocalDateString(date);
+}
+
 /** ISO-ish week key used to refill freezes once per week, e.g. "2026-W49". */
 export function weekKey(date: Date = new Date()): string {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -54,6 +62,13 @@ export interface StreakResolution {
   freezes: number;
   usedFreeze: boolean;
   broken: boolean;
+  /**
+   * The value the caller must persist as lastStudyDate. When a freeze is spent
+   * this is shifted to YESTERDAY, so the next session sees a one-day gap and
+   * continues the chain. Without this the freeze was consumed and the streak
+   * still reset to 1 on the next study — the feature did nothing.
+   */
+  lastStudyDate: string | null;
 }
 
 /**
@@ -66,22 +81,35 @@ export function resolveStreakOnOpen(input: StreakInput, today = todayString()): 
   const { currentStreak, lastStudyDate, freezes } = input;
 
   if (!lastStudyDate || currentStreak <= 0) {
-    return { currentStreak: Math.max(0, currentStreak), freezes, usedFreeze: false, broken: false };
+    return {
+      currentStreak: Math.max(0, currentStreak),
+      freezes,
+      usedFreeze: false,
+      broken: false,
+      lastStudyDate,
+    };
   }
 
   const gap = daysBetween(lastStudyDate, today);
 
   // Studied today or yesterday (or a clock that moved backwards): intact.
   if (gap <= 1) {
-    return { currentStreak, freezes, usedFreeze: false, broken: false };
+    return { currentStreak, freezes, usedFreeze: false, broken: false, lastStudyDate };
   }
 
-  // Exactly one missed day: spend a freeze if there is one.
+  // Exactly one missed day: spend a freeze if there is one, and pretend the
+  // last session was yesterday so the chain survives the next study.
   if (gap === 2 && freezes > 0) {
-    return { currentStreak, freezes: freezes - 1, usedFreeze: true, broken: false };
+    return {
+      currentStreak,
+      freezes: freezes - 1,
+      usedFreeze: true,
+      broken: false,
+      lastStudyDate: addDaysToDateString(today, -1),
+    };
   }
 
-  return { currentStreak: 0, freezes, usedFreeze: false, broken: true };
+  return { currentStreak: 0, freezes, usedFreeze: false, broken: true, lastStudyDate };
 }
 
 /** New streak value after studying today. */

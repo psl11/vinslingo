@@ -147,11 +147,15 @@ export const useUserStore = create<UserState>()(
         const state = get();
         const today = getTodayDateString();
 
+        // Refill freezes BEFORE the early return: someone who studies every day
+        // never reaches the code below, so their spent freezes never came back.
+        const { freezes, week } = refillFreezes(state.freezesWeek, state.streakFreezes);
+        if (freezes !== state.streakFreezes || week !== state.freezesWeek) {
+          set({ streakFreezes: freezes, freezesWeek: week });
+        }
+
         if (state.lastStudyDate === today) return;
 
-        // Refill freezes if a new week started, then see whether the streak
-        // survives the gap (a single missed day can spend a freeze).
-        const { freezes, week } = refillFreezes(state.freezesWeek, state.streakFreezes);
         const resolution = resolveStreakOnOpen(
           {
             currentStreak: state.profile?.currentStreak ?? 0,
@@ -171,6 +175,8 @@ export const useUserStore = create<UserState>()(
 
         if (resolution.usedFreeze) {
           updates.lastFreezeUsedAt = today;
+          // Persist the shifted date so the chain continues when they study.
+          updates.lastStudyDate = resolution.lastStudyDate;
         }
 
         if (state.profile && state.profile.currentStreak !== resolution.currentStreak) {

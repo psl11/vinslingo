@@ -23,6 +23,7 @@ import {
   streakAfterStudy,
   toLocalDateString,
   weekKey,
+  addDaysToDateString,
 } from '../lib/utils/streak';
 import { parseReminderTime } from '../lib/utils/time';
 
@@ -257,4 +258,45 @@ test('parseReminderTime falls back to 09:00 on invalid input', () => {
   for (const bad of ['', 'abc', '25:00', '12:99', '7', '7:5', '12-30', null as any, undefined as any]) {
     assert.deepEqual(parseReminderTime(bad), { hour: 9, minute: 0 }, `input: ${JSON.stringify(bad)}`);
   }
+});
+
+// ─── Streak freezes: full open -> study sequence ─────────────────────
+// Regression: resolveStreakOnOpen spent a freeze but left lastStudyDate two
+// days back, so the following streakAfterStudy saw a 2-day gap and reset the
+// streak to 1. The freeze was consumed for nothing.
+test('spending a freeze lets the next session CONTINUE the streak', () => {
+  const today = '2026-12-06';
+  const open = resolveStreakOnOpen({ currentStreak: 10, lastStudyDate: '2026-12-04', freezes: 2 }, today);
+  assert.equal(open.usedFreeze, true);
+  assert.equal(open.lastStudyDate, '2026-12-05', 'must be shifted to yesterday');
+
+  const after = streakAfterStudy(open.currentStreak, open.lastStudyDate, today);
+  assert.equal(after, 11, 'the streak must continue, not restart');
+});
+
+test('an intact streak keeps lastStudyDate untouched', () => {
+  const r = resolveStreakOnOpen({ currentStreak: 7, lastStudyDate: '2026-12-05', freezes: 2 }, '2026-12-06');
+  assert.equal(r.lastStudyDate, '2026-12-05');
+  assert.equal(r.usedFreeze, false);
+});
+
+test('a broken streak keeps lastStudyDate untouched and restarts at 1 on study', () => {
+  const today = '2026-12-06';
+  const r = resolveStreakOnOpen({ currentStreak: 30, lastStudyDate: '2026-12-01', freezes: 0 }, today);
+  assert.equal(r.broken, true);
+  assert.equal(r.lastStudyDate, '2026-12-01');
+  assert.equal(streakAfterStudy(r.currentStreak, r.lastStudyDate, today), 1);
+});
+
+test('addDaysToDateString handles month and year boundaries', () => {
+  assert.equal(addDaysToDateString('2026-12-01', -1), '2026-11-30');
+  assert.equal(addDaysToDateString('2027-01-01', -1), '2026-12-31');
+  assert.equal(addDaysToDateString('2026-03-01', -1), '2026-02-28');
+  assert.equal(addDaysToDateString('2026-12-06', 1), '2026-12-07');
+});
+
+test('addDaysToDateString is correct across a DST spring-forward', () => {
+  // Spain: 2026-03-29 loses an hour. Naive ms arithmetic would land on the 28th.
+  assert.equal(addDaysToDateString('2026-03-29', -1), '2026-03-28');
+  assert.equal(addDaysToDateString('2026-03-28', 1), '2026-03-29');
 });

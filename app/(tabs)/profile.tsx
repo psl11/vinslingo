@@ -6,6 +6,7 @@ import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAuth } from '../../hooks/useAuth';
 import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
+import { enableDailyReminder, syncDailyReminder } from '../../lib/services/notificationService';
 
 interface UserProgress {
   totalXp: number;
@@ -78,6 +79,31 @@ export default function ProfileScreen() {
       console.error('Error loading progress:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Turning reminders ON is the only place that may prompt for permission.
+  const handleToggleNotifications = async () => {
+    const willEnable = !notificationsEnabled;
+    toggleNotifications();
+    if (!willEnable) {
+      await syncDailyReminder(false, reminderTime);
+      return;
+    }
+    const ok = await enableDailyReminder(reminderTime);
+    if (!ok) {
+      toggleNotifications(); // revert: the OS said no
+      Alert.alert(
+        'Notificaciones bloqueadas',
+        'Para recibir recordatorios, activa las notificaciones de VinsLingo en los ajustes de tu dispositivo.'
+      );
+    }
+  };
+
+  const handleSetReminderTime = async (time: string) => {
+    setReminderTime(time);
+    if (notificationsEnabled) {
+      await enableDailyReminder(time);
     }
   };
 
@@ -174,7 +200,13 @@ export default function ProfileScreen() {
           <Text style={styles.settingValue}>{dailyGoalMinutes} min</Text>
         </View>
 
-        <Pressable style={styles.settingRow} onPress={toggleNotifications}>
+        <Pressable
+          style={styles.settingRow}
+          onPress={handleToggleNotifications}
+          accessibilityRole="switch"
+          accessibilityLabel="Notificaciones"
+          accessibilityState={{ checked: notificationsEnabled }}
+        >
           <Text style={styles.settingLabel}>Notificaciones</Text>
           <Text style={styles.settingToggle}>
             {notificationsEnabled ? '✅' : '❌'}
@@ -211,7 +243,7 @@ export default function ProfileScreen() {
                 <Pressable
                   key={t}
                   style={[styles.chip, reminderTime === t && styles.chipSelected]}
-                  onPress={() => setReminderTime(t)}
+                  onPress={() => handleSetReminderTime(t)}
                   accessibilityRole="button"
                   accessibilityLabel={`Recordatorio a las ${t}`}
                 >

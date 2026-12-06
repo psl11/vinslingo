@@ -257,8 +257,11 @@ export async function getSmartSession(
   cefrLevels?: string[],
   newCardsPerDay: number = 0
 ): Promise<VocabularyItem[]> {
-  const reviewTarget = Math.ceil(limit * 0.7);
-  const due = await getDueVocabulary(reviewTarget, cefrLevels);
+  // Fetch up to a full session of due reviews. If the backlog already fills the
+  // session, introduce NO new material: piling new cards onto a growing backlog
+  // is exactly how SRS debt spirals. New words only fill the leftover room.
+  const due = await getDueVocabulary(limit, cefrLevels);
+  if (due.length >= limit) return shuffled(due.slice(0, limit));
 
   let remaining = limit - due.length;
 
@@ -271,15 +274,18 @@ export async function getSmartSession(
 
   const fresh = remaining > 0 ? await getNewVocabulary(remaining, cefrLevels) : [];
 
-  const combined = [...due, ...fresh];
+  // Interleave new and review cards rather than front-loading either.
+  return shuffled([...due, ...fresh]);
+}
 
-  // Fisher-Yates shuffle so new and review cards are interleaved.
-  for (let i = combined.length - 1; i > 0; i--) {
+// Fisher-Yates, returning a new array.
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [combined[i], combined[j]] = [combined[j], combined[i]];
+    [out[i], out[j]] = [out[j], out[i]];
   }
-
-  return combined;
+  return out;
 }
 
 export interface SearchResult {
