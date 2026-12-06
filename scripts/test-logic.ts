@@ -26,6 +26,7 @@ import {
   addDaysToDateString,
 } from '../lib/utils/streak';
 import { parseReminderTime } from '../lib/utils/time';
+import { rolledOver, type DailyCounters } from '../lib/utils/dailyStats';
 
 // ─── SM-2 ────────────────────────────────────────────────────────────
 test('SM2: a failed answer resets repetitions and reviews again tomorrow', () => {
@@ -299,4 +300,47 @@ test('addDaysToDateString is correct across a DST spring-forward', () => {
   // Spain: 2026-03-29 loses an hour. Naive ms arithmetic would land on the 28th.
   assert.equal(addDaysToDateString('2026-03-29', -1), '2026-03-28');
   assert.equal(addDaysToDateString('2026-03-28', 1), '2026-03-29');
+});
+
+// ─── Daily counter rollover ──────────────────────────────────────────
+// Regression: the rollover used lastStudyDate, which addXp stamps before
+// addStudyTime/addCardsStudied run — so those two saw "same day" and added
+// onto YESTERDAY's totals on the first session of a new day.
+const counters = (over: Partial<DailyCounters> = {}): DailyCounters => ({
+  statsDate: '2026-12-05', todayXp: 50, todayMinutes: 12, todayCardsStudied: 20, ...over,
+});
+
+test('counters carry over within the same day', () => {
+  const r = rolledOver(counters(), '2026-12-05');
+  assert.deepEqual(r, { statsDate: '2026-12-05', todayXp: 50, todayMinutes: 12, todayCardsStudied: 20 });
+});
+
+test('counters all reset on a new day', () => {
+  const r = rolledOver(counters(), '2026-12-06');
+  assert.deepEqual(r, { statsDate: '2026-12-06', todayXp: 0, todayMinutes: 0, todayCardsStudied: 0 });
+});
+
+test('counters reset when no day was ever stored', () => {
+  const r = rolledOver(counters({ statsDate: null }), '2026-12-06');
+  assert.equal(r.todayXp, 0);
+  assert.equal(r.statsDate, '2026-12-06');
+});
+
+test('three sequential writes on a new day accumulate from zero, not from yesterday', () => {
+  const today = '2026-12-06';
+  let state = counters(); // yesterday: 50 XP, 12 min, 20 cards
+
+  // addXp(30)
+  let base = rolledOver(state, today);
+  state = { ...base, todayXp: base.todayXp + 30 };
+  // addStudyTime(5)
+  base = rolledOver(state, today);
+  state = { ...base, todayMinutes: base.todayMinutes + 5 };
+  // addCardsStudied(8)
+  base = rolledOver(state, today);
+  state = { ...base, todayCardsStudied: base.todayCardsStudied + 8 };
+
+  assert.deepEqual(state, {
+    statsDate: today, todayXp: 30, todayMinutes: 5, todayCardsStudied: 8,
+  }, "yesterday's totals leaked into today");
 });

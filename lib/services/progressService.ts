@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
-import { runQuery, runStatement } from '../database/client';
-import { getStudyStats, StudyStats, addToSyncQueue } from '../database/queries';
+import { runQuery } from '../database/client';
+import { addToSyncQueue } from '../database/queries';
 import { useUserStore } from '../../stores/useUserStore';
 import * as Network from 'expo-network';
 
@@ -379,7 +379,6 @@ export async function getReviewStats(): Promise<{
   learned: number;
 }> {
   try {
-    const now = Date.now();
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
     const todayEnd = new Date();

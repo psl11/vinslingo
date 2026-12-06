@@ -1,4 +1,4 @@
-import { runQuery, runStatement, getOne, withTransaction } from './client';
+import { runQuery, runStatement, getOne } from './client';
 import { generateUUID } from '../utils/uuid';
 
 // ============================================

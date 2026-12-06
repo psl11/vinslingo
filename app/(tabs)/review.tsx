@@ -2,17 +2,12 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
 
 interface ReviewStats {
   dueToday: number;
   overdue: number;
   newToday: number;
   learned: number;
-}
-
-interface CambridgeMistakeStats {
-  count: number;
 }
 
 const CATEGORIES = [

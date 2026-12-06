@@ -9,11 +9,10 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter, Link } from 'expo-router';
+import { Link } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function ForgotPasswordScreen() {
-  const router = useRouter();
   const { resetPassword } = useAuth();
   
   const [email, setEmail] = useState('');

@@ -8,6 +8,7 @@ import {
   resolveStreakOnOpen,
   streakAfterStudy,
 } from '../lib/utils/streak';
+import { rolledOver } from '../lib/utils/dailyStats';
 
 interface UserProfile {
   id: string;
@@ -33,6 +34,13 @@ interface UserState {
   todayXp: number;
   todayMinutes: number;
   todayCardsStudied: number;
+  /**
+   * The day the today* counters belong to. Deliberately separate from
+   * lastStudyDate: several actions stamp lastStudyDate, so using it for the
+   * daily rollover meant whichever action ran second saw "same day" and
+   * accumulated onto the PREVIOUS day's totals.
+   */
+  statsDate: string | null;
   lastStudyDate: string | null;
 
   // Streak freezes: absorb a single missed day so one busy day doesn't wipe a
@@ -77,6 +85,7 @@ export const useUserStore = create<UserState>()(
       todayXp: 0,
       todayMinutes: 0,
       todayCardsStudied: 0,
+      statsDate: null,
       lastStudyDate: null,
       streakFreezes: MAX_STREAK_FREEZES,
       freezesWeek: null,
@@ -101,33 +110,33 @@ export const useUserStore = create<UserState>()(
           todayXp: 0,
           todayMinutes: 0,
           todayCardsStudied: 0,
+          statsDate: null,
         });
       },
 
       addXp: (amount) => {
         const today = getTodayDateString();
         const state = get();
-        
-        // Reset si es un nuevo día
-        const isNewDay = state.lastStudyDate !== today;
-        
+        const base = rolledOver(state, today);
+
         set({
-          todayXp: isNewDay ? amount : state.todayXp + amount,
+          ...base,
+          todayXp: base.todayXp + amount,
           lastStudyDate: today,
-          profile: state.profile ? {
-            ...state.profile,
-            totalXp: state.profile.totalXp + amount,
-          } : null,
+          ...(state.profile
+            ? { profile: { ...state.profile, totalXp: state.profile.totalXp + amount } }
+            : {}),
         });
       },
 
       addStudyTime: (minutes) => {
         const today = getTodayDateString();
         const state = get();
-        const isNewDay = state.lastStudyDate !== today;
-        
+        const base = rolledOver(state, today);
+
         set({
-          todayMinutes: isNewDay ? minutes : state.todayMinutes + minutes,
+          ...base,
+          todayMinutes: base.todayMinutes + minutes,
           lastStudyDate: today,
         });
       },
@@ -135,10 +144,11 @@ export const useUserStore = create<UserState>()(
       addCardsStudied: (count) => {
         const today = getTodayDateString();
         const state = get();
-        const isNewDay = state.lastStudyDate !== today;
-        
+        const base = rolledOver(state, today);
+
         set({
-          todayCardsStudied: isNewDay ? count : state.todayCardsStudied + count,
+          ...base,
+          todayCardsStudied: base.todayCardsStudied + count,
           lastStudyDate: today,
         });
       },
@@ -169,6 +179,7 @@ export const useUserStore = create<UserState>()(
           todayXp: 0,
           todayMinutes: 0,
           todayCardsStudied: 0,
+          statsDate: today,
           streakFreezes: resolution.freezes,
           freezesWeek: week,
         };

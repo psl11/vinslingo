@@ -47,18 +47,28 @@ function RootLayoutNav() {
         setOnlineStatus(isConnected);
         
         if (isConnected) {
-          // Sincronizar solo si el vocabulario local está vacío o caducado
-          // (ver syncVocabularyIfStale): antes se re-descargaban las ~2800
-          // palabras en cada arranque, retrasando el splash sin necesidad.
-          setInitStatus(localCount === 0 ? 'Descargando vocabulario...' : 'Actualizando vocabulario...');
-          await syncVocabularyIfStale();
-          
-          // Also sync any pending offline changes
-          const pendingItems = await getPendingSyncItems();
-          if (pendingItems.length > 0) {
-            setInitStatus('Sincronizando cambios pendientes...');
-            await syncUserProgress();
-            console.log(`📤 Synced ${pendingItems.length} pending offline changes`);
+          // Remote sync is best-effort: the local DB is already usable, so a
+          // Supabase failure (bad key, RLS, captive wifi) must not turn into a
+          // blanket "Error al inicializar" when we have local data to study.
+          try {
+            // Sincronizar solo si el vocabulario local está vacío o caducado
+            // (ver syncVocabularyIfStale): antes se re-descargaban las ~2800
+            // palabras en cada arranque, retrasando el splash sin necesidad.
+            setInitStatus(localCount === 0 ? 'Descargando vocabulario...' : 'Actualizando vocabulario...');
+            await syncVocabularyIfStale();
+
+            // Also sync any pending offline changes
+            const pendingItems = await getPendingSyncItems();
+            if (pendingItems.length > 0) {
+              setInitStatus('Sincronizando cambios pendientes...');
+              await syncUserProgress();
+            }
+          } catch (syncError) {
+            console.error('Remote sync failed, continuing with local data:', syncError);
+            if (localCount === 0) {
+              setInitStatus('No se pudo descargar el vocabulario. Revisa tu conexión y tus credenciales de Supabase.');
+              await new Promise((resolve) => setTimeout(resolve, 2500));
+            }
           }
         } else if (localCount === 0) {
           // Sin conexión y sin datos locales

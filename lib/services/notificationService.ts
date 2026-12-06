@@ -36,11 +36,25 @@ export interface SyncReminderOptions {
   prompt?: boolean;
 }
 
+// Serialize syncs. Each sync is cancel-then-schedule, so two overlapping runs
+// could interleave as cancel/cancel/schedule/schedule and leave DUPLICATE
+// reminders. Chaining them makes that impossible.
+let syncChain: Promise<boolean> = Promise.resolve(true);
+
 /**
  * Make the OS schedule match the user's settings.
  * Returns false when reminders are on but permission is missing.
  */
-export async function syncDailyReminder(
+export function syncDailyReminder(
+  enabled: boolean,
+  time: string,
+  options: SyncReminderOptions = {}
+): Promise<boolean> {
+  syncChain = syncChain.catch(() => false).then(() => runSync(enabled, time, options));
+  return syncChain;
+}
+
+async function runSync(
   enabled: boolean,
   time: string,
   options: SyncReminderOptions = {}
@@ -81,7 +95,3 @@ export async function syncDailyReminder(
   }
 }
 
-/** Opt-in path from Settings: may show the permission dialog. */
-export function enableDailyReminder(time: string): Promise<boolean> {
-  return syncDailyReminder(true, time, { prompt: true });
-}

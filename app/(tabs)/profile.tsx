@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useUserStore } from '../../stores/useUserStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAuth } from '../../hooks/useAuth';
 import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
-import { enableDailyReminder, syncDailyReminder } from '../../lib/services/notificationService';
+import { requestNotificationPermission } from '../../lib/services/notificationService';
 
 interface UserProgress {
   totalXp: number;
@@ -23,7 +23,6 @@ const REMINDER_TIMES = ['08:00', '14:00', '18:00', '21:00'];
 const NEW_CARD_LIMITS = [5, 10, 20, 0];
 
 export default function ProfileScreen() {
-  const router = useRouter();
   const { profile, getCurrentLevel, setProfile } = useUserStore();
   const { user, signOut } = useAuth();
   const { 
@@ -82,29 +81,21 @@ export default function ProfileScreen() {
     }
   };
 
-  // Turning reminders ON is the only place that may prompt for permission.
+  // Only place that may prompt for permission. Scheduling itself is driven by
+  // the effect in _layout that watches these settings — doing it here too meant
+  // two concurrent cancel-then-schedule runs, which could leave duplicates.
   const handleToggleNotifications = async () => {
-    const willEnable = !notificationsEnabled;
+    if (!notificationsEnabled) {
+      const granted = await requestNotificationPermission();
+      if (!granted) {
+        Alert.alert(
+          'Notificaciones bloqueadas',
+          'Para recibir recordatorios, activa las notificaciones de VinsLingo en los ajustes de tu dispositivo.'
+        );
+        return; // leave the setting off
+      }
+    }
     toggleNotifications();
-    if (!willEnable) {
-      await syncDailyReminder(false, reminderTime);
-      return;
-    }
-    const ok = await enableDailyReminder(reminderTime);
-    if (!ok) {
-      toggleNotifications(); // revert: the OS said no
-      Alert.alert(
-        'Notificaciones bloqueadas',
-        'Para recibir recordatorios, activa las notificaciones de VinsLingo en los ajustes de tu dispositivo.'
-      );
-    }
-  };
-
-  const handleSetReminderTime = async (time: string) => {
-    setReminderTime(time);
-    if (notificationsEnabled) {
-      await enableDailyReminder(time);
-    }
   };
 
   const levelInfo = getCurrentLevel();
@@ -243,7 +234,7 @@ export default function ProfileScreen() {
                 <Pressable
                   key={t}
                   style={[styles.chip, reminderTime === t && styles.chipSelected]}
-                  onPress={() => handleSetReminderTime(t)}
+                  onPress={() => setReminderTime(t)}
                   accessibilityRole="button"
                   accessibilityLabel={`Recordatorio a las ${t}`}
                 >
