@@ -32,7 +32,7 @@ export default function StudyScreen() {
   const isReviewLike = id === 'review' || id === 'difficult' || id === 'smart';
   const cardLimit = limit ? parseInt(limit, 10) : 20;
   const router = useRouter();
-  const { contentMaxWidth, isShort } = useResponsiveLayout();
+  const { cardMaxWidth, isShort } = useResponsiveLayout();
   const [isFlipped, setIsFlipped] = useState(false);
   const [responseStart, setResponseStart] = useState(Date.now());
   const [isLoading, setIsLoading] = useState(true);
@@ -375,7 +375,7 @@ export default function StudyScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={[styles.header, { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }]}>
+      <View style={[styles.header, { maxWidth: cardMaxWidth, width: '100%', alignSelf: 'center' }]}>
         <Pressable
           onPress={handleClose}
           style={styles.closeButton}
@@ -399,7 +399,7 @@ export default function StudyScreen() {
           styles.cardContainer,
           // Centre and cap: a flashcard stretched across an unfolded display is
           // unreadable. On a short screen give the card the padding back.
-          { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+          { maxWidth: cardMaxWidth, width: '100%', alignSelf: 'center' },
           isShort && styles.cardContainerShort,
         ]}
       >
@@ -459,7 +459,7 @@ export default function StudyScreen() {
         <View
           style={[
             styles.answersContainer,
-            { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+            { maxWidth: cardMaxWidth, width: '100%', alignSelf: 'center' },
             isShort && styles.answersContainerShort,
           ]}
         >

@@ -404,3 +404,30 @@ test('a landscape phone is wide enough to cap but short enough to tighten', () =
   assert.equal(l.isShort, true);
   assert.equal(l.headerTop, 16);
 });
+
+// ─── iPhone Duo reference viewports ──────────────────────────────────
+// Developer-reported point sizes (not Apple-documented): outer 466x678,
+// inner 669x951 (alt. estimate 626x890), inner rotated 951x669.
+test('Duo outer display: phone-like single column', () => {
+  const l = computeLayout(466, 678);
+  assert.equal(l.sizeClass, 'compact');
+  assert.equal(l.columns, 1);
+  assert.equal(l.isShort, false, 'must keep the 60pt header clearance in portrait');
+  assert.equal(l.cardMaxWidth, 466);
+});
+
+test('Duo inner display (both reported sizes) is medium: capped, two columns', () => {
+  for (const [w, h] of [[669, 951], [626, 890]]) {
+    const l = computeLayout(w, h);
+    assert.equal(l.sizeClass, 'medium', `${w}x${h}`);
+    assert.equal(l.columns, 2, `${w}x${h}`);
+    assert.ok(l.contentMaxWidth <= w, `${w}x${h}`);
+  }
+});
+
+test('Duo inner rotated: wide but cards keep a card shape', () => {
+  const l = computeLayout(951, 669);
+  assert.equal(l.sizeClass, 'expanded');
+  assert.equal(l.isShort, false);
+  assert.equal(l.cardMaxWidth, 560, 'a 760pt-wide flashcard would read as a banner');
+});

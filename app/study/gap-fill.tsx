@@ -56,7 +56,7 @@ const CATEGORY_CONFIG: Record<string, { emoji: string; title: string; subtitle: 
 
 export default function GapFillScreen() {
   const router = useRouter();
-  const { contentMaxWidth, isShort } = useResponsiveLayout();
+  const { cardMaxWidth, isShort } = useResponsiveLayout();
   const { category, limit, source, reviewMistakes } = useLocalSearchParams<{ category?: string; limit?: string; source?: string; reviewMistakes?: string }>();
   const { selectedCEFRLevels } = useSettingsStore();
   const { addXp, addCardsStudied, checkAndUpdateStreak } = useUserStore();
@@ -327,7 +327,7 @@ export default function GapFillScreen() {
       <View
         style={[
           styles.studyContainer,
-          { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+          { maxWidth: cardMaxWidth, width: '100%', alignSelf: 'center' },
           isShort && styles.studyContainerShort,
         ]}
       >
