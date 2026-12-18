@@ -26,7 +26,7 @@ const SOURCE_FILTERS: { key: SourceFilter; label: string }[] = [
 ];
 
 export default function LearnScreen() {
-  const { contentMaxWidth, gutter, headerTop, isWide } = useResponsiveLayout();
+  const { contentMaxWidth, padLeft, padRight, headerTop, isWide } = useResponsiveLayout();
   const router = useRouter();
   const { stats, isLoading, refresh } = useVocabularyStats();
   const [cardsPerRound, setCardsPerRound] = useState(10);
@@ -136,7 +136,7 @@ export default function LearnScreen() {
         styles.content,
         // Centre and cap the column instead of stretching it across an
         // unfolded/tablet screen; tighten the top gap on short screens.
-        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingHorizontal: gutter, paddingTop: headerTop },
+        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingTop: headerTop, paddingLeft: padLeft, paddingRight: padRight },
       ]}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -411,8 +411,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9FAFB',
   },
   content: {
-    padding: 20,
-    paddingTop: 60,
+    paddingBottom: 20,
   },
   header: {
     marginBottom: 24,

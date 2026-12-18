@@ -24,7 +24,7 @@ const REMINDER_TIMES = ['08:00', '14:00', '18:00', '21:00'];
 const NEW_CARD_LIMITS = [5, 10, 20, 0];
 
 export default function ProfileScreen() {
-  const { contentMaxWidth, gutter, headerTop } = useResponsiveLayout();
+  const { contentMaxWidth, padLeft, padRight, headerTop } = useResponsiveLayout();
   const { profile, getCurrentLevel, setProfile } = useUserStore();
   const { user, signOut } = useAuth();
   const { 
@@ -122,7 +122,7 @@ export default function ProfileScreen() {
         styles.content,
         // Centre and cap the column instead of stretching it across an
         // unfolded/tablet screen; tighten the top gap on short screens.
-        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingHorizontal: gutter, paddingTop: headerTop },
+        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingTop: headerTop, paddingLeft: padLeft, paddingRight: padRight },
       ]}>
       <View style={styles.header}>
         <Text style={styles.title}>Perfil</Text>
@@ -321,8 +321,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9FAFB',
   },
   content: {
-    padding: 20,
-    paddingTop: 60,
     paddingBottom: 40,
   },
   header: {

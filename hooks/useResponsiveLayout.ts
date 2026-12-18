@@ -1,4 +1,5 @@
 import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { computeLayout, type LayoutMetrics, type SizeClass } from '../lib/utils/layout';
 
 export type { LayoutMetrics, SizeClass };
@@ -18,5 +19,6 @@ export type { LayoutMetrics, SizeClass };
  */
 export function useResponsiveLayout(): LayoutMetrics {
   const { width, height } = useWindowDimensions();
-  return computeLayout(width, height);
+  const insets = useSafeAreaInsets();
+  return computeLayout(width, height, insets);
 }

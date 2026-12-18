@@ -24,7 +24,7 @@ const CATEGORIES = [
 ];
 
 export default function ReviewScreen() {
-  const { contentMaxWidth, gutter, headerTop } = useResponsiveLayout();
+  const { contentMaxWidth, padLeft, padRight, headerTop } = useResponsiveLayout();
   const router = useRouter();
   const [reviewStats, setReviewStats] = useState<ReviewStats>({
     dueToday: 0,
@@ -125,7 +125,7 @@ export default function ReviewScreen() {
         styles.content,
         // Centre and cap the column instead of stretching it across an
         // unfolded/tablet screen; tighten the top gap on short screens.
-        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingHorizontal: gutter, paddingTop: headerTop },
+        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingTop: headerTop, paddingLeft: padLeft, paddingRight: padRight },
       ]}>
       <View style={styles.header}>
         <Text style={styles.title}>Repasar</Text>
@@ -328,8 +328,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9FAFB',
   },
   content: {
-    padding: 20,
-    paddingTop: 60,
+    paddingBottom: 20,
   },
   header: {
     marginBottom: 24,

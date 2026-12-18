@@ -355,7 +355,7 @@ test('a narrow, short cover-style screen stays compact and tightens the header',
   assert.equal(l.sizeClass, 'compact');
   assert.equal(l.columns, 1);
   assert.equal(l.isShort, true);
-  assert.equal(l.headerTop, 16, 'a short screen must not waste 60px above the title');
+  assert.equal(l.headerTop, 8, 'a short screen with no inset gets a tight header');
   assert.equal(l.contentMaxWidth, 360, 'compact uses the full width');
 });
 
@@ -364,7 +364,7 @@ test('an ordinary phone is compact but not short', () => {
   assert.equal(l.sizeClass, 'compact');
   assert.equal(l.isWide, false);
   assert.equal(l.isShort, false);
-  assert.equal(l.headerTop, 60);
+  assert.equal(l.headerTop, 16);
   assert.equal(l.contentMaxWidth, 390);
 });
 
@@ -402,7 +402,7 @@ test('a landscape phone is wide enough to cap but short enough to tighten', () =
   const l = computeLayout(844, 390);
   assert.equal(l.isWide, true);
   assert.equal(l.isShort, true);
-  assert.equal(l.headerTop, 16);
+  assert.equal(l.headerTop, 8);
 });
 
 // ─── iPhone Duo reference viewports ──────────────────────────────────
@@ -412,7 +412,7 @@ test('Duo outer display: phone-like single column', () => {
   const l = computeLayout(466, 678);
   assert.equal(l.sizeClass, 'compact');
   assert.equal(l.columns, 1);
-  assert.equal(l.isShort, false, 'must keep the 60pt header clearance in portrait');
+  assert.equal(l.isShort, false);
   assert.equal(l.cardMaxWidth, 466);
 });
 
@@ -430,4 +430,28 @@ test('Duo inner rotated: wide but cards keep a card shape', () => {
   assert.equal(l.sizeClass, 'expanded');
   assert.equal(l.isShort, false);
   assert.equal(l.cardMaxWidth, 560, 'a 760pt-wide flashcard would read as a banner');
+});
+
+// ─── Safe-area driven padding ────────────────────────────────────────
+test('header clears the real top inset (Dynamic Island) with breathing room', () => {
+  const l = computeLayout(393, 852, { top: 59, right: 0, bottom: 34, left: 0 });
+  assert.equal(l.headerTop, 75, 'old hardcoded 60 cleared a 59pt inset by just 1pt');
+});
+
+test('a right-edge status bar (Duo outer, iOS 27.1 SDK) pads the right side', () => {
+  const l = computeLayout(466, 678, { top: 0, right: 44, bottom: 20, left: 0 });
+  assert.equal(l.headerTop, 16, 'no top inset -> no wasted top gap');
+  assert.equal(l.padRight, l.gutter + 44);
+  assert.equal(l.padLeft, l.gutter);
+});
+
+test('compact screens keep the bottom tab bar; wide ones get a side rail', () => {
+  assert.equal(computeLayout(466, 678).railVisible, false);
+  assert.equal(computeLayout(669, 951).railVisible, true);
+});
+
+test('when the rail shows it owns the left inset (no double padding)', () => {
+  const l = computeLayout(951, 669, { top: 0, right: 0, bottom: 21, left: 59 });
+  assert.equal(l.railVisible, true);
+  assert.equal(l.padLeft, l.gutter, 'the rail already pads for the left inset');
 });
