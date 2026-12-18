@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { Card } from '../../components/ui/Card';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import { useVocabularyStats } from '../../hooks/useVocabulary';
 
 interface LessonCategory {
@@ -25,6 +26,7 @@ const SOURCE_FILTERS: { key: SourceFilter; label: string }[] = [
 ];
 
 export default function LearnScreen() {
+  const { contentMaxWidth, gutter, headerTop, isWide } = useResponsiveLayout();
   const router = useRouter();
   const { stats, isLoading, refresh } = useVocabularyStats();
   const [cardsPerRound, setCardsPerRound] = useState(10);
@@ -130,7 +132,12 @@ export default function LearnScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[
+        styles.content,
+        // Centre and cap the column instead of stretching it across an
+        // unfolded/tablet screen; tighten the top gap on short screens.
+        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingHorizontal: gutter, paddingTop: headerTop },
+      ]}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View>
@@ -174,14 +181,14 @@ export default function LearnScreen() {
         </View>
       </View>
 
-      <View style={styles.categories}>
+      <View style={[styles.categories, isWide && styles.grid]}>
         {categories.map((category) => {
           const progress = category.totalWords > 0 
             ? Math.round((category.completedWords / category.totalWords) * 100) 
             : 0;
 
           return (
-            <Card key={category.id} style={styles.categoryCard}>
+            <Card key={category.id} style={[styles.categoryCard, isWide && styles.gridItem]}>
               <View style={styles.categoryHeader}>
                 <Text style={styles.categoryEmoji}>{category.emoji}</Text>
                 <View style={styles.categoryInfo}>
@@ -251,7 +258,8 @@ export default function LearnScreen() {
           ))}
         </View>
 
-        <Card style={styles.categoryCard}>
+        <View style={[isWide && styles.grid]}>
+        <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
           <View style={styles.categoryHeader}>
             <Text style={styles.categoryEmoji}>🔗</Text>
             <View style={styles.categoryInfo}>
@@ -277,7 +285,7 @@ export default function LearnScreen() {
           </View>
         </Card>
 
-        <Card style={styles.categoryCard}>
+        <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
           <View style={styles.categoryHeader}>
             <Text style={styles.categoryEmoji}>🔤</Text>
             <View style={styles.categoryInfo}>
@@ -303,7 +311,7 @@ export default function LearnScreen() {
           </View>
         </Card>
 
-        <Card style={styles.categoryCard}>
+        <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
           <View style={styles.categoryHeader}>
             <Text style={styles.categoryEmoji}>🔑</Text>
             <View style={styles.categoryInfo}>
@@ -329,7 +337,7 @@ export default function LearnScreen() {
           </View>
         </Card>
 
-        <Card style={styles.categoryCard}>
+        <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
           <View style={styles.categoryHeader}>
             <Text style={styles.categoryEmoji}>🔍</Text>
             <View style={styles.categoryInfo}>
@@ -355,7 +363,7 @@ export default function LearnScreen() {
           </View>
         </Card>
 
-        <Card style={styles.categoryCard}>
+        <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
           <View style={styles.categoryHeader}>
             <Text style={styles.categoryEmoji}>📝</Text>
             <View style={styles.categoryInfo}>
@@ -380,6 +388,7 @@ export default function LearnScreen() {
             </Pressable>
           </View>
         </Card>
+        </View>
       </View>
     </ScrollView>
   );
@@ -436,6 +445,19 @@ const styles = StyleSheet.create({
   },
   categories: {
     gap: 16,
+  },
+  // Fluid grid: cards grow to fill the row and wrap below ~260px, so an
+  // unfolded screen shows 2-3 columns and a phone stays single-column without
+  // computing any column count.
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  gridItem: {
+    flexGrow: 1,
+    flexBasis: 260,
+    marginBottom: 0,
   },
   categoryCard: {
     padding: 16,

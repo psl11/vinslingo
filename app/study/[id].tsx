@@ -9,6 +9,7 @@ import { ClozeCard } from '../../components/cards/ClozeCard';
 import { canCloze } from '../../lib/utils/cloze';
 import type { MatchResult } from '../../lib/utils/fuzzyMatch';
 import { ProgressBar } from '../../components/ui/ProgressBar';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import { useStudyStore } from '../../stores/useStudyStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useUserStore } from '../../stores/useUserStore';
@@ -31,6 +32,7 @@ export default function StudyScreen() {
   const isReviewLike = id === 'review' || id === 'difficult' || id === 'smart';
   const cardLimit = limit ? parseInt(limit, 10) : 20;
   const router = useRouter();
+  const { contentMaxWidth, isShort } = useResponsiveLayout();
   const [isFlipped, setIsFlipped] = useState(false);
   const [responseStart, setResponseStart] = useState(Date.now());
   const [isLoading, setIsLoading] = useState(true);
@@ -373,7 +375,7 @@ export default function StudyScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }]}>
         <Pressable
           onPress={handleClose}
           style={styles.closeButton}
@@ -392,7 +394,15 @@ export default function StudyScreen() {
       </View>
 
       {/* Card Area */}
-      <View style={styles.cardContainer}>
+      <View
+        style={[
+          styles.cardContainer,
+          // Centre and cap: a flashcard stretched across an unfolded display is
+          // unreadable. On a short screen give the card the padding back.
+          { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+          isShort && styles.cardContainerShort,
+        ]}
+      >
         {isListeningMode ? (
           <ListeningCard
             key={cardKey}
@@ -446,7 +456,13 @@ export default function StudyScreen() {
 
       {/* Answer Buttons - Only show for flashcard mode when flipped */}
       {!isTypingMode && !isListeningMode && !isClozeMode && (
-        <View style={styles.answersContainer}>
+        <View
+          style={[
+            styles.answersContainer,
+            { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+            isShort && styles.answersContainerShort,
+          ]}
+        >
           {isFlipped ? (
             <AnswerButtons
               intervals={intervals}
@@ -555,6 +571,13 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     minHeight: 100,
     justifyContent: 'center',
+  },
+  answersContainerShort: {
+    paddingVertical: 10,
+    minHeight: 72,
+  },
+  cardContainerShort: {
+    paddingHorizontal: 12,
   },
   flipHint: {
     textAlign: 'center',

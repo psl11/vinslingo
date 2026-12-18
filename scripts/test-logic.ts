@@ -27,6 +27,7 @@ import {
 } from '../lib/utils/streak';
 import { parseReminderTime } from '../lib/utils/time';
 import { rolledOver, type DailyCounters } from '../lib/utils/dailyStats';
+import { computeLayout } from '../lib/utils/layout';
 
 // ─── SM-2 ────────────────────────────────────────────────────────────
 test('SM2: a failed answer resets repetitions and reviews again tomorrow', () => {
@@ -343,4 +344,63 @@ test('three sequential writes on a new day accumulate from zero, not from yester
   assert.deepEqual(state, {
     statsDate: today, todayXp: 30, todayMinutes: 5, todayCardsStudied: 8,
   }, "yesterday's totals leaked into today");
+});
+
+// ─── Adaptive layout ─────────────────────────────────────────────────
+// Representative viewports. These are generic tiers, not any one device: the
+// point is that a narrow/short screen stays single-column and compact, and a
+// wide one caps and centres the content instead of stretching it.
+test('a narrow, short cover-style screen stays compact and tightens the header', () => {
+  const l = computeLayout(360, 480);
+  assert.equal(l.sizeClass, 'compact');
+  assert.equal(l.columns, 1);
+  assert.equal(l.isShort, true);
+  assert.equal(l.headerTop, 16, 'a short screen must not waste 60px above the title');
+  assert.equal(l.contentMaxWidth, 360, 'compact uses the full width');
+});
+
+test('an ordinary phone is compact but not short', () => {
+  const l = computeLayout(390, 844);
+  assert.equal(l.sizeClass, 'compact');
+  assert.equal(l.isWide, false);
+  assert.equal(l.isShort, false);
+  assert.equal(l.headerTop, 60);
+  assert.equal(l.contentMaxWidth, 390);
+});
+
+test('an unfolded / tablet-width screen caps and centres the content', () => {
+  const l = computeLayout(820, 1180);
+  assert.equal(l.sizeClass, 'medium');
+  assert.equal(l.isWide, true);
+  assert.ok(l.contentMaxWidth < 820, 'content must be capped, not stretched');
+  assert.equal(l.columns, 2);
+});
+
+test('a very wide screen goes to three columns', () => {
+  const l = computeLayout(1024, 1366);
+  assert.equal(l.sizeClass, 'expanded');
+  assert.equal(l.columns, 3);
+  assert.equal(l.contentMaxWidth, 760);
+});
+
+test('content is never capped below the viewport width', () => {
+  for (const w of [320, 360, 390, 430, 599, 600, 768, 900, 1024, 1280]) {
+    const l = computeLayout(w, 900);
+    assert.ok(l.contentMaxWidth <= Math.max(w, 760), `width ${w}`);
+    assert.ok(l.contentMaxWidth > 0, `width ${w}`);
+  }
+});
+
+test('breakpoint edges are stable', () => {
+  assert.equal(computeLayout(599, 900).sizeClass, 'compact');
+  assert.equal(computeLayout(600, 900).sizeClass, 'medium');
+  assert.equal(computeLayout(899, 900).sizeClass, 'medium');
+  assert.equal(computeLayout(900, 900).sizeClass, 'expanded');
+});
+
+test('a landscape phone is wide enough to cap but short enough to tighten', () => {
+  const l = computeLayout(844, 390);
+  assert.equal(l.isWide, true);
+  assert.equal(l.isShort, true);
+  assert.equal(l.headerTop, 16);
 });

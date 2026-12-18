@@ -6,10 +6,12 @@ import { useUserStore } from '../../stores/useUserStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { todayString } from '../../lib/utils/streak';
 import { Card } from '../../components/ui/Card';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { Button } from '../../components/ui/Button';
 
 export default function HomeScreen() {
+  const { contentMaxWidth, gutter, headerTop } = useResponsiveLayout();
   const router = useRouter();
   const { todayXp, todayMinutes, todayCardsStudied, profile, resetIfNewDay, streakFreezes, lastFreezeUsedAt } = useUserStore();
   const { dailyGoalMinutes, cardsPerSession } = useSettingsStore();
@@ -26,7 +28,12 @@ export default function HomeScreen() {
   const goalProgress = Math.min(100, Math.round((todayMinutes / dailyGoalMinutes) * 100));
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[
+        styles.content,
+        // Centre and cap the column instead of stretching it across an
+        // unfolded/tablet screen; tighten the top gap on short screens.
+        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingHorizontal: gutter, paddingTop: headerTop },
+      ]}>
       <View style={styles.header}>
         <Text style={styles.greeting}>¡Hola! 👋</Text>
         <Text style={styles.subtitle}>Continúa tu aprendizaje</Text>

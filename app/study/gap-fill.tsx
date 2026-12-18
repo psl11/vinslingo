@@ -9,6 +9,7 @@ import { getGapFillExercises, getGapFillMistakes, updateGapFillProgress, GapFill
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useUserStore } from '../../stores/useUserStore';
 import { ProgressBar } from '../../components/ui/ProgressBar';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 type GapFillMode = 'choose' | 'type' | null;
 
@@ -55,6 +56,7 @@ const CATEGORY_CONFIG: Record<string, { emoji: string; title: string; subtitle: 
 
 export default function GapFillScreen() {
   const router = useRouter();
+  const { contentMaxWidth, isShort } = useResponsiveLayout();
   const { category, limit, source, reviewMistakes } = useLocalSearchParams<{ category?: string; limit?: string; source?: string; reviewMistakes?: string }>();
   const { selectedCEFRLevels } = useSettingsStore();
   const { addXp, addCardsStudied, checkAndUpdateStreak } = useUserStore();
@@ -322,7 +324,13 @@ export default function GapFillScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.studyContainer}>
+      <View
+        style={[
+          styles.studyContainer,
+          { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' },
+          isShort && styles.studyContainerShort,
+        ]}
+      >
         {/* Header */}
         <View style={styles.header}>
           <Pressable
@@ -465,6 +473,9 @@ const styles = StyleSheet.create({
   studyContainer: {
     flex: 1,
     padding: 16,
+  },
+  studyContainerShort: {
+    paddingVertical: 8,
   },
   header: {
     flexDirection: 'row',

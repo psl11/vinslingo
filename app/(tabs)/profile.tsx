@@ -5,6 +5,7 @@ import { useUserStore } from '../../stores/useUserStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAuth } from '../../hooks/useAuth';
 import { Card } from '../../components/ui/Card';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { requestNotificationPermission } from '../../lib/services/notificationService';
 
@@ -23,6 +24,7 @@ const REMINDER_TIMES = ['08:00', '14:00', '18:00', '21:00'];
 const NEW_CARD_LIMITS = [5, 10, 20, 0];
 
 export default function ProfileScreen() {
+  const { contentMaxWidth, gutter, headerTop } = useResponsiveLayout();
   const { profile, getCurrentLevel, setProfile } = useUserStore();
   const { user, signOut } = useAuth();
   const { 
@@ -116,7 +118,12 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[
+        styles.content,
+        // Centre and cap the column instead of stretching it across an
+        // unfolded/tablet screen; tighten the top gap on short screens.
+        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingHorizontal: gutter, paddingTop: headerTop },
+      ]}>
       <View style={styles.header}>
         <Text style={styles.title}>Perfil</Text>
       </View>

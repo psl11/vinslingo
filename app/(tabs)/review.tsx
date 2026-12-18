@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Card } from '../../components/ui/Card';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 interface ReviewStats {
   dueToday: number;
@@ -23,6 +24,7 @@ const CATEGORIES = [
 ];
 
 export default function ReviewScreen() {
+  const { contentMaxWidth, gutter, headerTop } = useResponsiveLayout();
   const router = useRouter();
   const [reviewStats, setReviewStats] = useState<ReviewStats>({
     dueToday: 0,
@@ -119,7 +121,12 @@ export default function ReviewScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[
+        styles.content,
+        // Centre and cap the column instead of stretching it across an
+        // unfolded/tablet screen; tighten the top gap on short screens.
+        { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center', paddingHorizontal: gutter, paddingTop: headerTop },
+      ]}>
       <View style={styles.header}>
         <Text style={styles.title}>Repasar</Text>
         <Text style={styles.subtitle}>Refuerza tu vocabulario</Text>

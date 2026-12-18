@@ -11,6 +11,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 interface SearchResultItem {
   id: string;
@@ -74,6 +75,10 @@ function getMasteryInfo(level?: number): { label: string; color: string; bg: str
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { contentMaxWidth } = useResponsiveLayout();
+  // One column on purpose: with numColumns, expanding a row would stretch
+  // its neighbour. Centre and cap the column instead.
+  const column = { maxWidth: contentMaxWidth, width: '100%' as const, alignSelf: 'center' as const };
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -253,7 +258,7 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, column]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Text style={styles.backBtnText}>← Volver</Text>
         </Pressable>
@@ -261,7 +266,7 @@ export default function SearchScreen() {
       </View>
 
       {/* Search Input */}
-      <View style={styles.searchContainer}>
+      <View style={[styles.searchContainer, column]}>
         <Text style={styles.searchIcon}>🔍</Text>
         <TextInput
           style={styles.searchInput}
@@ -283,7 +288,7 @@ export default function SearchScreen() {
       </View>
 
       {/* Section Title */}
-      <View style={styles.sectionHeader}>
+      <View style={[styles.sectionHeader, column]}>
         <Text style={styles.sectionTitle}>
           {showRecent ? '🕐 Estudiadas recientemente' : `${results.length} resultados`}
           {masteryFilter !== 'all' ? ` · ${displayData.length} filtradas` : ''}
@@ -291,7 +296,7 @@ export default function SearchScreen() {
       </View>
 
       {/* Mastery filter */}
-      <View style={styles.filterRow}>
+      <View style={[styles.filterRow, column]}>
         {MASTERY_FILTERS.map((f) => (
           <Pressable
             key={f.key}
@@ -317,7 +322,7 @@ export default function SearchScreen() {
           data={displayData}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, column]}
           keyboardShouldPersistTaps="handled"
         />
       ) : hasSearched ? (
