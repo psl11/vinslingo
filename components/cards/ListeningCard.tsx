@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAudio } from '../../hooks/useAudio';
@@ -28,7 +29,7 @@ export function ListeningCard({
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const { hapticsEnabled } = useSettingsStore();
   const { playWord, soundEnabled } = useAudio();
 

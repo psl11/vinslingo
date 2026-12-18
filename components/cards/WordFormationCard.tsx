@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { normalizeForCompare } from '../../lib/utils/fuzzyMatch';
@@ -30,7 +31,7 @@ export function WordFormationCard({
   const [selected, setSelected] = useState<string | null>(null);
   const [typedInput, setTypedInput] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const { hapticsEnabled } = useSettingsStore();
 
   const isMultipleChoice = !!options && options.length > 0;

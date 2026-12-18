@@ -445,13 +445,21 @@ test('a right-edge status bar (Duo outer, iOS 27.1 SDK) pads the right side', ()
   assert.equal(l.padLeft, l.gutter);
 });
 
-test('compact screens keep the bottom tab bar; wide ones get a side rail', () => {
-  assert.equal(computeLayout(466, 678).railVisible, false);
-  assert.equal(computeLayout(669, 951).railVisible, true);
+test('iOS tab screens: the system insets the top, so it is not added twice', () => {
+  const insets = { top: 59, right: 0, bottom: 34, left: 0 };
+  assert.equal(computeLayout(393, 852, insets, { systemInsetsTop: true }).headerTop, 16);
+  assert.equal(computeLayout(393, 852, insets).headerTop, 75, 'Android still pads it');
 });
 
-test('when the rail shows it owns the left inset (no double padding)', () => {
+test('Duo inner display with the system rail on the trailing edge pads the right', () => {
+  // Expo: with the iOS 27.1 SDK the vertical bar needs an 84pt trailing inset.
+  const l = computeLayout(669, 951, { top: 0, right: 84, bottom: 20, left: 0 }, { systemInsetsTop: true });
+  assert.equal(l.padRight, l.gutter + 84);
+  assert.equal(l.padLeft, l.gutter);
+  assert.equal(l.headerTop, 16);
+});
+
+test('a left inset (landscape notch) is always padded', () => {
   const l = computeLayout(951, 669, { top: 0, right: 0, bottom: 21, left: 59 });
-  assert.equal(l.railVisible, true);
-  assert.equal(l.padLeft, l.gutter, 'the rail already pads for the left inset');
+  assert.equal(l.padLeft, l.gutter + 59);
 });

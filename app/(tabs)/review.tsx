@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Card } from '../../components/ui/Card';
@@ -121,7 +121,7 @@ export default function ReviewScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={[
+    <ScrollView style={styles.container} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[
         styles.content,
         // Centre and cap the column instead of stretching it across an
         // unfolded/tablet screen; tighten the top gap on short screens.

@@ -97,7 +97,7 @@ function RootLayoutNav() {
   // Sync pending changes when app comes to foreground
   useEffect(() => {
     const subscription = AppState.addEventListener('change', async (nextAppState) => {
-      if (appState.current.match(/inactive|background/) && nextAppState === 'active') {
+      if (appState.current?.match(/inactive|background/) && nextAppState === 'active') {
         // App came to foreground — check network and sync pending
         try {
           const networkState = await Network.getNetworkStateAsync();

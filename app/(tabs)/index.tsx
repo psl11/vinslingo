@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import { useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
@@ -28,7 +28,7 @@ export default function HomeScreen() {
   const goalProgress = Math.min(100, Math.round((todayMinutes / dailyGoalMinutes) * 100));
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={[
+    <ScrollView style={styles.container} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[
         styles.content,
         // Centre and cap the column instead of stretching it across an
         // unfolded/tablet screen; tighten the top gap on short screens.

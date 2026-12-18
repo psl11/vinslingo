@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useUserStore } from '../../stores/useUserStore';
@@ -118,7 +118,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={[
+    <ScrollView style={styles.container} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[
         styles.content,
         // Centre and cap the column instead of stretching it across an
         // unfolded/tablet screen; tighten the top gap on short screens.

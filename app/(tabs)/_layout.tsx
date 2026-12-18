@@ -1,108 +1,35 @@
-import { Tabs } from 'expo-router';
-import { View, Text, StyleSheet } from 'react-native';
-import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
+import { NativeTabs } from 'expo-router/native-tabs';
 
-function TabIcon({ name, focused }: { name: string; focused: boolean }) {
-  const icons: Record<string, string> = {
-    home: '🏠',
-    learn: '📚',
-    review: '🔄',
-    profile: '👤',
-  };
-
-  return (
-    <View style={styles.iconContainer}>
-      <Text style={[styles.icon, focused && styles.iconFocused]}>
-        {icons[name] || '•'}
-      </Text>
-    </View>
-  );
-}
-
+// System tab bar (UITabBarController on iOS, Material bottom navigation on
+// Android) instead of a JS-drawn one. On the iPhone Duo the system decides where
+// the bar goes: when built with the iOS 27.1 SDK it moves into the vertical rail
+// below the status bar on the trailing edge (Apple's iPhone Duo guidance). A JS
+// bar can't follow that move, and the previous left-hand rail sat on the
+// opposite side from the system rail.
+//
+// Content insets: on iOS the tab screens' ScrollViews use
+// contentInsetAdjustmentBehavior="automatic", so UIKit adds the status bar and
+// the tab bar to their top/bottom insets; on Android expo-router wraps each
+// screen in a bottom-edge SafeAreaView. See headerTop in lib/utils/layout.ts.
 export default function TabLayout() {
-  // On wide windows (iPhone Duo unfolded, tablets, landscape) the tabs become a
-  // side rail. Apple's iPhone Duo guidance moves bars vertical on the inner
-  // display, and a rail frees vertical space for study cards. The library
-  // handles the rail's safe-area insets itself, so it must not receive the
-  // bottom bar's fixed height/padding.
-  const { railVisible } = useResponsiveLayout();
-
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarPosition: railVisible ? 'left' : 'bottom',
-        // Labels beside the icons would make the sidebar 360pt wide, leaving
-        // ~309pt of content on the Duo's 669pt inner display. A compact rail
-        // needs labels below the icons, which the library only allows with the
-        // 'material' variant in sidebar mode (the 'uikit' one throws).
-        tabBarVariant: railVisible ? 'material' : 'uikit',
-        tabBarLabelPosition: railVisible ? 'below-icon' : undefined,
-        tabBarStyle: railVisible ? styles.tabRail : styles.tabBar,
-        tabBarActiveTintColor: '#4F46E5',
-        tabBarInactiveTintColor: '#9CA3AF',
-        tabBarLabelStyle: styles.tabLabel,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Inicio',
-          tabBarIcon: ({ focused }) => <TabIcon name="home" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="learn"
-        options={{
-          title: 'Aprender',
-          tabBarIcon: ({ focused }) => <TabIcon name="learn" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="review"
-        options={{
-          title: 'Repasar',
-          tabBarIcon: ({ focused }) => <TabIcon name="review" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Perfil',
-          tabBarIcon: ({ focused }) => <TabIcon name="profile" focused={focused} />,
-        }}
-      />
-    </Tabs>
+    <NativeTabs tintColor="#4F46E5">
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Inicio</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="learn">
+        <NativeTabs.Trigger.Label>Aprender</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} md="menu_book" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="review">
+        <NativeTabs.Trigger.Label>Repasar</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="arrow.triangle.2.circlepath" md="autorenew" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger.Label>Perfil</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person', selected: 'person.fill' }} md="person" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    height: 85,
-    paddingTop: 8,
-    paddingBottom: 28,
-  },
-  tabRail: {
-    backgroundColor: '#FFFFFF',
-    borderRightWidth: 1,
-    borderRightColor: '#F3F4F6',
-  },
-  tabLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  iconContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  icon: {
-    fontSize: 24,
-    opacity: 0.6,
-  },
-  iconFocused: {
-    opacity: 1,
-  },
-});

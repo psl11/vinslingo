@@ -1,4 +1,4 @@
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { computeLayout, type LayoutMetrics, type SizeClass } from '../lib/utils/layout';
 
@@ -20,5 +20,7 @@ export type { LayoutMetrics, SizeClass };
 export function useResponsiveLayout(): LayoutMetrics {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  return computeLayout(width, height, insets);
+  // iOS tab screens let UIKit inset their ScrollView below the status bar and
+  // above the tab bar (contentInsetAdjustmentBehavior="automatic").
+  return computeLayout(width, height, insets, { systemInsetsTop: Platform.OS === 'ios' });
 }

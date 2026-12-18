@@ -21,13 +21,20 @@ export interface LayoutMetrics {
   cardMaxWidth: number;
   columns: number;
   gutter: number;
-  /** Top padding for tab screens: safe-area top inset + breathing room. */
+  /** Top padding for tab screens: breathing room, plus the safe-area top
+   *  inset unless the platform already insets the scroll content for it. */
   headerTop: number;
-  /** Page side padding, including the safe-area insets on that side. */
+  /** Page side padding, including the safe-area insets on that side (e.g. the
+   *  iPhone Duo's system rail on the trailing edge). */
   padLeft: number;
   padRight: number;
-  /** Tabs render as a side rail (it then owns the left inset). */
-  railVisible: boolean;
+}
+
+export interface LayoutOptions {
+  /** True when the scroll view's content is already inset below the status
+   *  bar by the system (iOS tab screens use contentInsetAdjustmentBehavior
+   *  "automatic"), so adding insets.top again would double the gap. */
+  systemInsetsTop?: boolean;
 }
 
 export interface SafeInsets {
@@ -46,7 +53,8 @@ const SHORT_MAX = 620;
 export function computeLayout(
   width: number,
   height: number,
-  insets: SafeInsets = NO_INSETS
+  insets: SafeInsets = NO_INSETS,
+  { systemInsetsTop = false }: LayoutOptions = {}
 ): LayoutMetrics {
   const sizeClass: SizeClass =
     width >= EXPANDED_MIN ? 'expanded' : width >= COMPACT_MAX ? 'medium' : 'compact';
@@ -54,8 +62,6 @@ export function computeLayout(
   const isCompact = sizeClass === 'compact';
   const isShort = height < SHORT_MAX;
   const gutter = isCompact ? 20 : 28;
-  // On wide windows the tabs become a side rail, which absorbs the left inset.
-  const railVisible = !isCompact;
 
   return {
     width,
@@ -74,9 +80,12 @@ export function computeLayout(
     // Duo guidance warns against device assumptions, and with the iOS 27.1 SDK
     // the outer display's status bar sits on the RIGHT edge, so a fixed top
     // gap would both waste space and leave the right edge unprotected.
-    headerTop: insets.top + (isShort ? 8 : 16),
-    padLeft: gutter + (railVisible ? 0 : insets.left),
+    headerTop: (systemInsetsTop ? 0 : insets.top) + (isShort ? 8 : 16),
+    // Horizontal insets are never added by the system to a vertical scroll
+    // view, so they are always padded here. With the iOS 27.1 SDK the Duo's
+    // status bar and tab bar live in a rail on the trailing edge (Expo: an 84pt
+    // inset), which is what insets.right carries there.
+    padLeft: gutter + insets.left,
     padRight: gutter + insets.right,
-    railVisible,
   };
 }
