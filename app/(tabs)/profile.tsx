@@ -8,6 +8,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 interface UserProgress {
   totalXp: number;
@@ -22,6 +23,8 @@ interface UserProgress {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  // Márgenes seguros + ancho máximo: ver hooks/useResponsiveLayout.ts.
+  const { screenContent } = useResponsiveLayout();
   const { profile, getCurrentLevel, setProfile } = useUserStore();
   const { user, signOut } = useAuth();
   const {
@@ -58,10 +61,14 @@ export default function ProfileScreen() {
       
       if (data) {
         setProgress(data);
-        // Update local store with Supabase data
-        if (profile) {
+        // Update local store with Supabase data. Se lee el perfil del store en
+        // este momento: loadProgress se captura una sola vez en el useFocusEffect
+        // (deps []), así que `profile` sería el del primer render y machacaría
+        // con datos viejos lo que haya cambiado desde entonces.
+        const currentProfile = useUserStore.getState().profile;
+        if (currentProfile) {
           setProfile({
-            ...profile,
+            ...currentProfile,
             totalXp: data.totalXp,
             currentStreak: data.currentStreak,
             longestStreak: data.longestStreak,
@@ -88,7 +95,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, screenContent]}>
       <View style={styles.header}>
         <Text style={styles.title}>Perfil</Text>
       </View>
@@ -250,9 +257,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.screen,
   },
+  // paddingTop y laterales los pone screenContent (margen seguro real).
   content: {
-    padding: spacing.xl,
-    paddingTop: 60,
     paddingBottom: spacing.huge,
   },
   header: {

@@ -142,3 +142,28 @@ describe('calculateMasteryLevel (términos FSRS: reps + stability)', () => {
     expect(calculateMasteryLevel(5, 365)).toBe(3);
   });
 });
+
+describe('localDateString / localYesterdayString', () => {
+  const { localDateString, localYesterdayString } = require('../progressLogic');
+
+  it('usa la fecha local, no la UTC', () => {
+    // 00:30 hora local del 19 de diciembre: en UTC+1 aún es día 18.
+    const d = new Date(2026, 11, 19, 0, 30);
+    expect(localDateString(d)).toBe('2026-12-19');
+  });
+
+  it('rellena mes y día con cero', () => {
+    expect(localDateString(new Date(2026, 0, 5, 12))).toBe('2026-01-05');
+  });
+
+  it('el día anterior cruza meses y años', () => {
+    expect(localYesterdayString(new Date(2026, 0, 1, 9))).toBe('2025-12-31');
+    expect(localYesterdayString(new Date(2026, 2, 1, 9))).toBe('2026-02-28');
+  });
+
+  it('el día anterior es correcto el día del cambio de hora (23h)', () => {
+    // 29 mar 2026: en España ese día dura 23h; restar 24h desde las 00:30
+    // del 30 caería en el 28. Restar un día de calendario no.
+    expect(localYesterdayString(new Date(2026, 2, 30, 0, 30))).toBe('2026-03-29');
+  });
+});

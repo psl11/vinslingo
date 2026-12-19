@@ -12,7 +12,7 @@ import { useStudyStore } from '../../stores/useStudyStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useUserStore } from '../../stores/useUserStore';
 import { SimpleQuality, getEstimatedIntervals, cardFromRow } from '../../lib/srs/fsrs';
-import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { colors, radius, spacing, fontSize, fontWeight, layout } from '../../constants/theme';
 
 export default function StudyScreen() {
   const { id, categories, mode, limit, particle, scope, artistId, songId, musicCategory, top } = useLocalSearchParams<{ id: string; categories?: string; mode?: string; limit?: string; particle?: string; scope?: string; artistId?: string; songId?: string; musicCategory?: string; top?: string }>();
@@ -159,23 +159,35 @@ export default function StudyScreen() {
     await handleAnswer(quality);
   };
 
-  const handleAnswer = async (quality: SimpleQuality) => {
-    const responseTimeMs = Date.now() - responseStart;
-    
-    // Penalize retried cards: cap at 'good' and downgrade 'good' to 'hard'
-    const effectiveQuality: SimpleQuality = isRetry && quality === 'good' ? 'hard' : quality;
+  // Evita valorar dos veces la misma ficha: mientras se guarda (await), una
+  // segunda pulsación de teclado (Enter/1-4 repetidos) entraba otra vez,
+  // guardaba la misma ficha dos veces y saltaba la siguiente. Los botones ya se
+  // protegen con su estado `pending`; el atajo de teclado no.
+  const answeringRef = useRef(false);
 
-    // Save progress for this card to database
-    await saveCardProgress(effectiveQuality, responseTimeMs);
-    
-    // Update session state
-    answerCard(effectiveQuality, responseTimeMs);
-    setIsFlipped(false);
-    
-    // Check if session is complete
-    const hasMore = nextCard();
-    if (!hasMore) {
-      setShowSummary(true);
+  const handleAnswer = async (quality: SimpleQuality) => {
+    if (answeringRef.current) return;
+    answeringRef.current = true;
+    try {
+      const responseTimeMs = Date.now() - responseStart;
+
+      // Penalize retried cards: cap at 'good' and downgrade 'good' to 'hard'
+      const effectiveQuality: SimpleQuality = isRetry && quality === 'good' ? 'hard' : quality;
+
+      // Save progress for this card to database
+      await saveCardProgress(effectiveQuality, responseTimeMs);
+
+      // Update session state
+      answerCard(effectiveQuality, responseTimeMs);
+      setIsFlipped(false);
+
+      // Check if session is complete
+      const hasMore = nextCard();
+      if (!hasMore) {
+        setShowSummary(true);
+      }
+    } finally {
+      answeringRef.current = false;
     }
   };
 
@@ -573,7 +585,7 @@ const styles = StyleSheet.create({
     // cómodo de lectura en vez de estirarse a toda la banda. Los botones de
     // respuesta comparten el mismo tope para quedar alineados con la tarjeta.
     width: '100%',
-    maxWidth: 680,
+    maxWidth: layout.studyMaxWidth,
     alignSelf: 'center',
   },
   answersContainer: {
@@ -581,7 +593,7 @@ const styles = StyleSheet.create({
     minHeight: 100,
     justifyContent: 'center',
     width: '100%',
-    maxWidth: 680,
+    maxWidth: layout.studyMaxWidth,
     alignSelf: 'center',
   },
   flipHint: {

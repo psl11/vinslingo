@@ -8,7 +8,7 @@ import { ErrorCorrectionCard } from '../../components/cards/ErrorCorrectionCard'
 import { getGapFillExercises, getGapFillMistakes, updateGapFillProgress, GapFillExercise } from '../../lib/database/queries';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useUserStore } from '../../stores/useUserStore';
-import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { colors, radius, spacing, fontSize, fontWeight, layout } from '../../constants/theme';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 
 type GapFillMode = 'choose' | 'type' | null;
@@ -438,6 +438,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     marginBottom: spacing.lg,
+    width: '100%',
+    maxWidth: layout.studyMaxWidth,
+    alignSelf: 'center',
   },
   closeButton: {
     fontSize: fontSize.xxl,
@@ -452,9 +455,14 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.semibold,
     color: colors.textSecondary,
   },
+  // Cabecera y tarjeta comparten el tope de ancho para quedar alineadas en
+  // pantallas anchas (Duo abierto, tablet) en vez de estirarse.
   cardContainer: {
     flex: 1,
     justifyContent: 'center',
+    width: '100%',
+    maxWidth: layout.studyMaxWidth,
+    alignSelf: 'center',
   },
   // Summary
   summaryContainer: {

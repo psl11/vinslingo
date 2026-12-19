@@ -90,10 +90,27 @@ export async function syncUserProgress(): Promise<SyncResult> {
     // Fetch user's vocabulary progress. OJO: al ser INSERT OR REPLACE, hay que
     // escribir TODAS las columnas de estado (incluidas las FSRS) o el replace
     // las machacaría con sus defaults y se perdería la programación local.
-    const { data: userVocab, error } = await supabase
-      .from('user_vocabulary')
-      .select('*')
-      .eq('user_id', user.id);
+    // Paginado: PostgREST devuelve como mucho 1000 filas por petición, así que
+    // sin esto un usuario con más de 1000 palabras repasadas perdería el resto
+    // al restaurar en un dispositivo nuevo. Orden estable por id para paginar.
+    const PAGE_SIZE = 1000;
+    const userVocab: any[] = [];
+    let error: unknown = null;
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data: page, error: pageError } = await supabase
+        .from('user_vocabulary')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('id', { ascending: true })
+        .range(from, from + PAGE_SIZE - 1);
+      if (pageError) {
+        error = pageError;
+        break;
+      }
+      if (!page || page.length === 0) break;
+      userVocab.push(...page);
+      if (page.length < PAGE_SIZE) break;
+    }
 
     if (!error && userVocab && userVocab.length > 0) {
       const toMs = (v: string | null | undefined) => (v ? new Date(v).getTime() : null);

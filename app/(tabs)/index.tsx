@@ -8,9 +8,12 @@ import { Card } from '../../components/ui/Card';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { Button } from '../../components/ui/Button';
 import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 export default function HomeScreen() {
   const router = useRouter();
+  // Márgenes seguros + ancho máximo: ver hooks/useResponsiveLayout.ts.
+  const { screenContent } = useResponsiveLayout();
   const { todayXp, todayMinutes, todayCardsStudied, profile, resetIfNewDay } = useUserStore();
   const { dailyGoalMinutes } = useSettingsStore();
   const { getCurrentLevel } = useUserStore();
@@ -26,7 +29,7 @@ export default function HomeScreen() {
   const goalProgress = Math.min(100, Math.round((todayMinutes / dailyGoalMinutes) * 100));
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, screenContent]}>
       <View style={styles.header}>
         <Text style={styles.greeting}>¡Hola! 👋</Text>
         <Text style={styles.subtitle}>Continúa tu aprendizaje</Text>
@@ -108,9 +111,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.screen,
   },
+  // paddingTop y laterales los pone screenContent (margen seguro real).
   content: {
-    padding: spacing.xl,
-    paddingTop: 60,
+    paddingBottom: spacing.xl,
   },
   header: {
     marginBottom: spacing.xxl,

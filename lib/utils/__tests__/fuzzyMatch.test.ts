@@ -96,3 +96,22 @@ describe('matchAnswer', () => {
     });
   });
 });
+
+describe('normalizeForCompare (apóstrofos del teclado de iOS)', () => {
+  // iOS escribe ’ (U+2019) al teclear '; las respuestas de la BD usan '.
+  const { normalizeForCompare } = require('../fuzzyMatch');
+
+  it('convierte las comillas curvas al apóstrofo recto', () => {
+    expect(normalizeForCompare('haven\u2019t been swimming since')).toBe("haven't been swimming since");
+    expect(normalizeForCompare('\u2018quoted\u2019')).toBe("'quoted'");
+    expect(normalizeForCompare('can\u02BCt')).toBe("can't");
+  });
+
+  it('una respuesta de Key Word Transformation escrita en iOS cuenta como acierto', () => {
+    expect(normalizeForCompare('  Don\u2019t  NEED to ')).toBe(normalizeForCompare("don't need to"));
+  });
+
+  it('matchAnswer también da exacta con el apóstrofo curvo', () => {
+    expect(matchAnswer('it\u2019s', "it's").result).toBe('exact');
+  });
+});
