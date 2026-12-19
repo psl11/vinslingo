@@ -14,11 +14,13 @@ import { ActionButton } from '../components/ui/ActionButton';
 import { VocabResultCard, VocabResultItem } from '../components/vocabulary/VocabResultCard';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 const CARD_COUNT_OPTIONS = [5, 10, 15, 20];
 type Scope = 'all' | 'notmastered';
 
 export default function FailedWordsScreen() {
+  const { screenColumn } = useResponsiveLayout();
   const router = useRouter();
   const { selectedCEFRLevels } = useSettingsStore();
   const [scope, setScope] = useState<Scope>('all');
@@ -79,126 +81,129 @@ export default function FailedWordsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Text style={styles.backBtnText}>← Volver</Text>
-        </Pressable>
-        <Text style={styles.title}>🔥 Palabras más falladas</Text>
-        <Text style={styles.subtitle}>
-          Ordenadas por número de fallos. Repásalas para reforzarlas.
-        </Text>
-      </View>
-
-      {/* Controles: toggle de alcance + tarjetas por ronda + CTA */}
-      <View style={styles.controls}>
-        <View style={styles.scopeRow}>
-          {(
-            [
-              ['all', 'Todas'],
-              ['notmastered', 'Solo no dominadas'],
-            ] as [Scope, string][]
-          ).map(([value, label]) => (
-            <PressableScale
-              key={value}
-              style={[styles.scopeChip, scope === value && styles.scopeChipSelected]}
-              onPress={() => setScope(value)}
-            >
-              <Text
-                style={[styles.scopeText, scope === value && styles.scopeTextSelected]}
-              >
-                {label}
-              </Text>
-            </PressableScale>
-          ))}
+      {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
+      <View style={screenColumn}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+            <Text style={styles.backBtnText}>← Volver</Text>
+          </Pressable>
+          <Text style={styles.title}>🔥 Palabras más falladas</Text>
+          <Text style={styles.subtitle}>
+            Ordenadas por número de fallos. Repásalas para reforzarlas.
+          </Text>
         </View>
 
-        <Text style={styles.cardCountLabel}>Tarjetas por ronda</Text>
-        <View style={styles.cardCountRow}>
-          {CARD_COUNT_OPTIONS.map((count) => (
-            <PressableScale
-              key={count}
-              style={[
-                styles.cardCountChip,
-                cardsPerRound === count && styles.cardCountChipSelected,
-              ]}
-              onPress={() => setCardsPerRound(count)}
-            >
-              <Text
+        {/* Controles: toggle de alcance + tarjetas por ronda + CTA */}
+        <View style={styles.controls}>
+          <View style={styles.scopeRow}>
+            {(
+              [
+                ['all', 'Todas'],
+                ['notmastered', 'Solo no dominadas'],
+              ] as [Scope, string][]
+            ).map(([value, label]) => (
+              <PressableScale
+                key={value}
+                style={[styles.scopeChip, scope === value && styles.scopeChipSelected]}
+                onPress={() => setScope(value)}
+              >
+                <Text
+                  style={[styles.scopeText, scope === value && styles.scopeTextSelected]}
+                >
+                  {label}
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
+
+          <Text style={styles.cardCountLabel}>Tarjetas por ronda</Text>
+          <View style={styles.cardCountRow}>
+            {CARD_COUNT_OPTIONS.map((count) => (
+              <PressableScale
+                key={count}
                 style={[
-                  styles.cardCountText,
-                  cardsPerRound === count && styles.cardCountTextSelected,
+                  styles.cardCountChip,
+                  cardsPerRound === count && styles.cardCountChipSelected,
                 ]}
+                onPress={() => setCardsPerRound(count)}
               >
-                {count}
-              </Text>
-            </PressableScale>
-          ))}
+                <Text
+                  style={[
+                    styles.cardCountText,
+                    cardsPerRound === count && styles.cardCountTextSelected,
+                  ]}
+                >
+                  {count}
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
+
+          {words.length > 0 && (
+            <>
+              {/* Entrenamiento: drill estilo Duolingo (cada palabra en 3 formatos,
+                  los fallos se repiten al final). Ver docs/drill-mode.md. */}
+              <ActionButton
+                style={styles.trainButton}
+                keepPendingUntilUnmount
+                onPress={() =>
+                  router.push({
+                    pathname: '/study/drill',
+                    params: { limit: String(cardsPerRound), scope },
+                  })
+                }
+              >
+                <Text style={styles.ctaButtonText}>🏋️ Entrenar</Text>
+              </ActionButton>
+              <View style={styles.ctaRow}>
+                <ActionButton style={styles.ctaButton} onPress={() => startQuiz(false)} keepPendingUntilUnmount>
+                  <Text style={styles.ctaButtonText}>Tarjetas</Text>
+                </ActionButton>
+                <ActionButton
+                  style={[styles.ctaButton, styles.ctaButtonTyping]}
+                  onPress={() => startQuiz(true)}
+                  keepPendingUntilUnmount
+                >
+                  <Text style={styles.ctaButtonText}>Escribir</Text>
+                </ActionButton>
+              </View>
+            </>
+          )}
         </View>
 
-        {words.length > 0 && (
-          <>
-            {/* Entrenamiento: drill estilo Duolingo (cada palabra en 3 formatos,
-                los fallos se repiten al final). Ver docs/drill-mode.md. */}
-            <ActionButton
-              style={styles.trainButton}
-              keepPendingUntilUnmount
-              onPress={() =>
-                router.push({
-                  pathname: '/study/drill',
-                  params: { limit: String(cardsPerRound), scope },
-                })
-              }
-            >
-              <Text style={styles.ctaButtonText}>🏋️ Entrenar</Text>
-            </ActionButton>
-            <View style={styles.ctaRow}>
-              <ActionButton style={styles.ctaButton} onPress={() => startQuiz(false)} keepPendingUntilUnmount>
-                <Text style={styles.ctaButtonText}>Tarjetas</Text>
-              </ActionButton>
-              <ActionButton
-                style={[styles.ctaButton, styles.ctaButtonTyping]}
-                onPress={() => startQuiz(true)}
-                keepPendingUntilUnmount
-              >
-                <Text style={styles.ctaButtonText}>Escribir</Text>
-              </ActionButton>
-            </View>
-          </>
+        {/* Contador */}
+        {!isLoading && words.length > 0 && (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              {words.length} {words.length === 1 ? 'palabra' : 'palabras'}
+            </Text>
+          </View>
+        )}
+
+        {/* Listado */}
+        {isLoading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color="#4F46E5" />
+          </View>
+        ) : words.length > 0 ? (
+          <FlatList
+            data={words}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+          />
+        ) : (
+          <View style={styles.centered}>
+            <Text style={styles.emptyEmoji}>🎉</Text>
+            <Text style={styles.emptyText}>
+              {scope === 'notmastered'
+                ? 'No tienes palabras falladas sin dominar en los niveles seleccionados. ¡Buen trabajo!'
+                : 'Aún no has fallado ninguna palabra en los niveles seleccionados. Sigue estudiando y aquí verás las que más se te resistan.'}
+            </Text>
+          </View>
         )}
       </View>
-
-      {/* Contador */}
-      {!isLoading && words.length > 0 && (
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            {words.length} {words.length === 1 ? 'palabra' : 'palabras'}
-          </Text>
-        </View>
-      )}
-
-      {/* Listado */}
-      {isLoading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#4F46E5" />
-        </View>
-      ) : words.length > 0 ? (
-        <FlatList
-          data={words}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-        />
-      ) : (
-        <View style={styles.centered}>
-          <Text style={styles.emptyEmoji}>🎉</Text>
-          <Text style={styles.emptyText}>
-            {scope === 'notmastered'
-              ? 'No tienes palabras falladas sin dominar en los niveles seleccionados. ¡Buen trabajo!'
-              : 'Aún no has fallado ninguna palabra en los niveles seleccionados. Sigue estudiando y aquí verás las que más se te resistan.'}
-          </Text>
-        </View>
-      )}
     </SafeAreaView>
   );
 }

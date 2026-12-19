@@ -6,6 +6,7 @@ import { ActionButton } from '../components/ui/ActionButton';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { hasScript } from '../lib/data/scriptIndex';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 // Pantalla de artista: se entra AQUÍ desde el hub (no a un listado plano de todas
 // las canciones, que con ~300 sería un scroll enorme). Ofrece repasar todo el
@@ -13,6 +14,7 @@ import { colors, radius, spacing, fontSize, fontWeight } from '../constants/them
 type Song = { id: string; title: string; artist: string | null; wordCount: number; noteCount: number };
 
 export default function ArtistScreen() {
+  const { screenColumn } = useResponsiveLayout();
   const router = useRouter();
   const { artistId, name, wordCount } = useLocalSearchParams<{ artistId: string; name?: string; wordCount?: string }>();
   const { selectedCEFRLevels } = useSettingsStore();
@@ -54,60 +56,63 @@ export default function ArtistScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Text style={styles.backBtnText}>← Volver</Text>
-        </Pressable>
-        <Text style={styles.title}>🎤 {name ?? 'Artista'}</Text>
+      {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
+      <View style={screenColumn}>
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+            <Text style={styles.backBtnText}>← Volver</Text>
+          </Pressable>
+          <Text style={styles.title}>🎤 {name ?? 'Artista'}</Text>
+        </View>
+
+        {loading ? (
+          <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
+        ) : (
+          <ScrollView contentContainerStyle={styles.scroll}>
+            <View style={styles.ctaRow}>
+              <ActionButton style={[styles.cta, styles.ctaPrimary]} onPress={() => reviewAll(false)} keepPendingUntilUnmount>
+                <Text style={styles.ctaPrimaryText}>🎧 Repasar todo{total ? ` (${total})` : ''}</Text>
+              </ActionButton>
+              <ActionButton
+                style={[styles.cta, styles.ctaSecondary]}
+                onPress={() => reviewAll(true)}
+                spinnerColor={colors.textSecondary}
+                keepPendingUntilUnmount
+              >
+                <Text style={styles.ctaSecondaryText}>⌨️ Escribir</Text>
+              </ActionButton>
+            </View>
+
+            {songs.length > 0 ? (
+              <>
+                <View style={styles.sectionHead}>
+                  <Text style={styles.sectionTitle}>Canciones</Text>
+                  {withScript > 0 ? (
+                    <Text style={styles.sectionMeta}>🎙️ {withScript} con historia</Text>
+                  ) : null}
+                </View>
+                {sorted.map((s) => (
+                  <PressableScale
+                    key={s.id}
+                    style={styles.row}
+                    onPress={() => router.push({ pathname: '/song', params: { songId: s.id, title: s.title, artist: s.artist ?? name ?? '' } })}
+                  >
+                    <Text style={styles.rowEmoji}>{s.script ? '🎙️' : '🎵'}</Text>
+                    <Text style={styles.rowLabel} numberOfLines={1}>{s.title}</Text>
+                    {s.noteCount > 0 ? <Text style={styles.noteDot}>📓 {s.noteCount}</Text> : null}
+                    <View style={styles.countBadge}><Text style={styles.countText}>{s.wordCount}</Text></View>
+                    <Text style={styles.rowChevron}>›</Text>
+                  </PressableScale>
+                ))}
+              </>
+            ) : (
+              <Text style={styles.emptyHint}>
+                Este artista aún no tiene canciones con contenido detallado. Puedes repasar todo su vocabulario con el botón de arriba.
+              </Text>
+            )}
+          </ScrollView>
+        )}
       </View>
-
-      {loading ? (
-        <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.ctaRow}>
-            <ActionButton style={[styles.cta, styles.ctaPrimary]} onPress={() => reviewAll(false)} keepPendingUntilUnmount>
-              <Text style={styles.ctaPrimaryText}>🎧 Repasar todo{total ? ` (${total})` : ''}</Text>
-            </ActionButton>
-            <ActionButton
-              style={[styles.cta, styles.ctaSecondary]}
-              onPress={() => reviewAll(true)}
-              spinnerColor={colors.textSecondary}
-              keepPendingUntilUnmount
-            >
-              <Text style={styles.ctaSecondaryText}>⌨️ Escribir</Text>
-            </ActionButton>
-          </View>
-
-          {songs.length > 0 ? (
-            <>
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle}>Canciones</Text>
-                {withScript > 0 ? (
-                  <Text style={styles.sectionMeta}>🎙️ {withScript} con historia</Text>
-                ) : null}
-              </View>
-              {sorted.map((s) => (
-                <PressableScale
-                  key={s.id}
-                  style={styles.row}
-                  onPress={() => router.push({ pathname: '/song', params: { songId: s.id, title: s.title, artist: s.artist ?? name ?? '' } })}
-                >
-                  <Text style={styles.rowEmoji}>{s.script ? '🎙️' : '🎵'}</Text>
-                  <Text style={styles.rowLabel} numberOfLines={1}>{s.title}</Text>
-                  {s.noteCount > 0 ? <Text style={styles.noteDot}>📓 {s.noteCount}</Text> : null}
-                  <View style={styles.countBadge}><Text style={styles.countText}>{s.wordCount}</Text></View>
-                  <Text style={styles.rowChevron}>›</Text>
-                </PressableScale>
-              ))}
-            </>
-          ) : (
-            <Text style={styles.emptyHint}>
-              Este artista aún no tiene canciones con contenido detallado. Puedes repasar todo su vocabulario con el botón de arriba.
-            </Text>
-          )}
-        </ScrollView>
-      )}
     </SafeAreaView>
   );
 }

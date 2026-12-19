@@ -12,6 +12,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { PressableScale } from '../components/ui/PressableScale';
 import { VocabResultCard, VocabResultItem } from '../components/vocabulary/VocabResultCard';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 // Etiquetas legibles de las categorías (mismas que en el resto de la app). El
 // chip "Todas" se añade aparte; los demás se pintan solo si hay guardadas de esa
@@ -35,6 +36,7 @@ interface CategoryChip {
 }
 
 export default function SavedWordsScreen() {
+  const { screenColumn } = useResponsiveLayout();
   const router = useRouter();
   const [words, setWords] = useState<VocabResultItem[]>([]);
   const [categories, setCategories] = useState<CategoryChip[]>([]);
@@ -120,86 +122,89 @@ export default function SavedWordsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Text style={styles.backBtnText}>← Volver</Text>
-        </Pressable>
-        <Text style={styles.title}>📌 Palabras guardadas</Text>
-        <Text style={styles.subtitle}>
-          Tu listado personal. Toca la chincheta de una palabra para quitarla.
-        </Text>
-      </View>
+      {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
+      <View style={screenColumn}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+            <Text style={styles.backBtnText}>← Volver</Text>
+          </Pressable>
+          <Text style={styles.title}>📌 Palabras guardadas</Text>
+          <Text style={styles.subtitle}>
+            Tu listado personal. Toca la chincheta de una palabra para quitarla.
+          </Text>
+        </View>
 
-      {/* Filtro de categorías (solo si hay guardadas de más de una categoría) */}
-      {hasAny && (
-        <View style={styles.filterRow}>
-          <PressableScale
-            style={[styles.filterChip, selectedCategory === null && styles.filterChipSelected]}
-            onPress={() => setSelectedCategory(null)}
-          >
-            <Text
-              style={[
-                styles.filterText,
-                selectedCategory === null && styles.filterTextSelected,
-              ]}
-            >
-              Todas
-            </Text>
-          </PressableScale>
-          {categories.map((c) => (
+        {/* Filtro de categorías (solo si hay guardadas de más de una categoría) */}
+        {hasAny && (
+          <View style={styles.filterRow}>
             <PressableScale
-              key={c.category}
-              style={[
-                styles.filterChip,
-                selectedCategory === c.category && styles.filterChipSelected,
-              ]}
-              onPress={() => setSelectedCategory(c.category)}
+              style={[styles.filterChip, selectedCategory === null && styles.filterChipSelected]}
+              onPress={() => setSelectedCategory(null)}
             >
               <Text
                 style={[
                   styles.filterText,
-                  selectedCategory === c.category && styles.filterTextSelected,
+                  selectedCategory === null && styles.filterTextSelected,
                 ]}
               >
-                {CATEGORY_LABELS[c.category] || c.category} ({c.count})
+                Todas
               </Text>
             </PressableScale>
-          ))}
-        </View>
-      )}
+            {categories.map((c) => (
+              <PressableScale
+                key={c.category}
+                style={[
+                  styles.filterChip,
+                  selectedCategory === c.category && styles.filterChipSelected,
+                ]}
+                onPress={() => setSelectedCategory(c.category)}
+              >
+                <Text
+                  style={[
+                    styles.filterText,
+                    selectedCategory === c.category && styles.filterTextSelected,
+                  ]}
+                >
+                  {CATEGORY_LABELS[c.category] || c.category} ({c.count})
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
+        )}
 
-      {/* Contador */}
-      {!isLoading && words.length > 0 && (
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            {words.length} {words.length === 1 ? 'palabra' : 'palabras'}
-          </Text>
-        </View>
-      )}
+        {/* Contador */}
+        {!isLoading && words.length > 0 && (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              {words.length} {words.length === 1 ? 'palabra' : 'palabras'}
+            </Text>
+          </View>
+        )}
 
-      {/* Listado */}
-      {isLoading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#4F46E5" />
-        </View>
-      ) : words.length > 0 ? (
-        <FlatList
-          data={words}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-        />
-      ) : (
-        <View style={styles.centered}>
-          <Text style={styles.emptyEmoji}>📌</Text>
-          <Text style={styles.emptyText}>
-            {selectedCategory
-              ? 'No tienes palabras guardadas en esta categoría.'
-              : 'Aún no has guardado ninguna palabra. Cuando estudies, toca la chincheta 📌 en el reverso de una ficha para guardarla aquí.'}
-          </Text>
-        </View>
-      )}
+        {/* Listado */}
+        {isLoading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color="#4F46E5" />
+          </View>
+        ) : words.length > 0 ? (
+          <FlatList
+            data={words}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+          />
+        ) : (
+          <View style={styles.centered}>
+            <Text style={styles.emptyEmoji}>📌</Text>
+            <Text style={styles.emptyText}>
+              {selectedCategory
+                ? 'No tienes palabras guardadas en esta categoría.'
+                : 'Aún no has guardado ninguna palabra. Cuando estudies, toca la chincheta 📌 en el reverso de una ficha para guardarla aquí.'}
+            </Text>
+          </View>
+        )}
+      </View>
     </SafeAreaView>
   );
 }

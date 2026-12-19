@@ -105,3 +105,19 @@ export const fontWeight = {
   bold: '700',
   extrabold: '800',
 } as const;
+
+// Maquetación adaptable (plegables, iPhone Duo, tablets). Ver lib/utils/layout.ts
+// y la sección "Pantallas anchas y plegables" de docs/design-system.md.
+export const layout = {
+  // Por debajo de este ancho la pantalla es "compacta" (una columna, como un
+  // móvil normal o el Duo cerrado); desde aquí, "ancha" (Duo abierto, tablet).
+  wideMinWidth: 600,
+  // Ancho máximo del contenido en pantallas anchas: una columna de texto
+  // estirada a 800pt se lee mal; mejor centrarla con márgenes.
+  contentMaxWidth: 720,
+  // Ancho mínimo de cada tarjeta en la rejilla de dos columnas.
+  gridItemMinWidth: 280,
+  // Tope de las tarjetas de ejercicio (estudio, huecos, drill): así siguen
+  // pareciendo una tarjeta y no una franja en pantallas anchas.
+  studyMaxWidth: 680,
+} as const;
