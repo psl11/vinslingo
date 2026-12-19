@@ -4,6 +4,7 @@ import { PressableScale } from '../ui/PressableScale';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { colors, radius, spacing, fontSize, fontWeight, webInputReset } from '../../constants/theme';
+import { normalizeForCompare } from '../../lib/utils/fuzzyMatch';
 
 interface WordFormationCardProps {
   sentence: string;       // "The experiment was a great ___."
@@ -36,7 +37,7 @@ export function WordFormationCard({
 
   const isMultipleChoice = !!options && options.length > 0;
   const userAnswer = isMultipleChoice ? selected : typedInput.trim();
-  const isCorrect = submitted && userAnswer?.toLowerCase() === answer.toLowerCase();
+  const isCorrect = submitted && userAnswer != null && normalizeForCompare(userAnswer) === normalizeForCompare(answer);
 
   const handleSubmit = () => {
     if (submitted) return;
@@ -44,7 +45,8 @@ export function WordFormationCard({
     if (!isMultipleChoice && typedInput.trim().length === 0) return;
 
     setSubmitted(true);
-    const correct = (isMultipleChoice ? selected : typedInput.trim())?.toLowerCase() === answer.toLowerCase();
+    const given = isMultipleChoice ? selected : typedInput;
+    const correct = given != null && normalizeForCompare(given) === normalizeForCompare(answer);
 
     if (hapticsEnabled) {
       Haptics.notificationAsync(

@@ -61,10 +61,14 @@ export default function ProfileScreen() {
       
       if (data) {
         setProgress(data);
-        // Update local store with Supabase data
-        if (profile) {
+        // Update local store with Supabase data. Se lee el perfil del store en
+        // este momento: loadProgress se captura una sola vez en el useFocusEffect
+        // (deps []), así que `profile` sería el del primer render y machacaría
+        // con datos viejos lo que haya cambiado desde entonces.
+        const currentProfile = useUserStore.getState().profile;
+        if (currentProfile) {
           setProfile({
-            ...profile,
+            ...currentProfile,
             totalXp: data.totalXp,
             currentStreak: data.currentStreak,
             longestStreak: data.longestStreak,

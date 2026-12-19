@@ -28,14 +28,21 @@ export interface MatchInfo {
   normalizedAnswer: string;
 }
 
-// Normalize text for comparison: lowercase, trim, collapse whitespace
-function normalize(text: string): string {
+// Normaliza un texto para compararlo: minúsculas, sin espacios sobrantes y con
+// las comillas curvas convertidas al apóstrofo recto. El teclado de iOS (también
+// en la PWA de Safari) escribe ’ al teclear ', y las respuestas de la BD usan '.
+// Se escribe con escapes \u a propósito: con los caracteres literales un editor
+// o un formateador puede aplanarlos a ' y el reemplazo deja de hacer nada (ya
+// pasó en KeyWordTransformCard: /['']/ eran dos apóstrofos rectos).
+export function normalizeForCompare(text: string): string {
   return text
     .toLowerCase()
     .trim()
     .replace(/\s+/g, ' ')
-    .replace(/[‘’ʼ]/g, "'"); // normaliza comillas curvas (p.ej. iOS autocorrige ' -> ’) al apóstrofo recto
+    .replace(/[\u2018\u2019\u02BC]/g, "'");
 }
+
+const normalize = normalizeForCompare;
 
 // Compare user input against the correct answer using Levenshtein distance,
 // accepting alternatives separated by "/" and ignoring parenthetical notes.

@@ -159,23 +159,35 @@ export default function StudyScreen() {
     await handleAnswer(quality);
   };
 
-  const handleAnswer = async (quality: SimpleQuality) => {
-    const responseTimeMs = Date.now() - responseStart;
-    
-    // Penalize retried cards: cap at 'good' and downgrade 'good' to 'hard'
-    const effectiveQuality: SimpleQuality = isRetry && quality === 'good' ? 'hard' : quality;
+  // Evita valorar dos veces la misma ficha: mientras se guarda (await), una
+  // segunda pulsación de teclado (Enter/1-4 repetidos) entraba otra vez,
+  // guardaba la misma ficha dos veces y saltaba la siguiente. Los botones ya se
+  // protegen con su estado `pending`; el atajo de teclado no.
+  const answeringRef = useRef(false);
 
-    // Save progress for this card to database
-    await saveCardProgress(effectiveQuality, responseTimeMs);
-    
-    // Update session state
-    answerCard(effectiveQuality, responseTimeMs);
-    setIsFlipped(false);
-    
-    // Check if session is complete
-    const hasMore = nextCard();
-    if (!hasMore) {
-      setShowSummary(true);
+  const handleAnswer = async (quality: SimpleQuality) => {
+    if (answeringRef.current) return;
+    answeringRef.current = true;
+    try {
+      const responseTimeMs = Date.now() - responseStart;
+
+      // Penalize retried cards: cap at 'good' and downgrade 'good' to 'hard'
+      const effectiveQuality: SimpleQuality = isRetry && quality === 'good' ? 'hard' : quality;
+
+      // Save progress for this card to database
+      await saveCardProgress(effectiveQuality, responseTimeMs);
+
+      // Update session state
+      answerCard(effectiveQuality, responseTimeMs);
+      setIsFlipped(false);
+
+      // Check if session is complete
+      const hasMore = nextCard();
+      if (!hasMore) {
+        setShowSummary(true);
+      }
+    } finally {
+      answeringRef.current = false;
     }
   };
 
