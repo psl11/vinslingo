@@ -11,6 +11,7 @@ import { analyzeTranslation } from '../lib/vocabulary/translationParser';
 import { highlightRange } from '../lib/utils/highlight';
 import { openSpotifySearch } from '../lib/utils/spotify';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 // Modo por canción (ver docs/song-expressions.md). Orden deliberado de la
 // pantalla: primero QUÉ tiene de interesante la canción (las notas: trivia y
@@ -51,6 +52,7 @@ function Verse({ line, highlight }: { line: string; highlight?: string | null })
 }
 
 export default function SongScreen() {
+  const { screenColumn } = useResponsiveLayout();
   const router = useRouter();
   const { songId, title, artist } = useLocalSearchParams<{ songId: string; title?: string; artist?: string }>();
   const { selectedCEFRLevels } = useSettingsStore();
@@ -106,114 +108,117 @@ export default function SongScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Identidad de la canción: título, artista y Spotify juntos (el botón
-          pertenece aquí, no perdido al final del scroll). */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Text style={styles.backBtnText}>← Volver</Text>
-        </Pressable>
-        <View style={styles.titleRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{title ?? 'Canción'}</Text>
-            {artist ? <Text style={styles.artist}>{artist}</Text> : null}
+      {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
+      <View style={screenColumn}>
+        {/* Identidad de la canción: título, artista y Spotify juntos (el botón
+            pertenece aquí, no perdido al final del scroll). */}
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+            <Text style={styles.backBtnText}>← Volver</Text>
+          </Pressable>
+          <View style={styles.titleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>{title ?? 'Canción'}</Text>
+              {artist ? <Text style={styles.artist}>{artist}</Text> : null}
+            </View>
+            <PressableScale style={styles.spotifyBtn} onPress={() => openSpotifySearch(title, artist)}>
+              <Text style={styles.spotifyBtnText}>▶</Text>
+            </PressableScale>
           </View>
-          <PressableScale style={styles.spotifyBtn} onPress={() => openSpotifySearch(title, artist)}>
-            <Text style={styles.spotifyBtnText}>▶</Text>
-          </PressableScale>
         </View>
-      </View>
 
-      {loading ? (
-        <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {/* Qué te llevas de esta canción + acción */}
-          <View style={styles.summary}>
-            <Text style={styles.summaryText}>
-              {words.length > 0 ? `🗣️ ${words.length} ${words.length === 1 ? 'palabra' : 'palabras'}` : ''}
-              {words.length > 0 && notes.length > 0 ? '   ·   ' : ''}
-              {notes.length > 0 ? `📓 ${notes.length} ${notes.length === 1 ? 'nota' : 'notas'}` : ''}
-              {script && (words.length > 0 || notes.length > 0) ? '   ·   ' : ''}
-              {script ? '🎙️ historia' : ''}
-            </Text>
-          </View>
-
-          {words.length > 0 && (
-            <View style={styles.ctaRow}>
-              <ActionButton style={[styles.cta, styles.ctaPrimary]} onPress={() => study(false)} keepPendingUntilUnmount>
-                <Text style={styles.ctaPrimaryText}>🃏 Estudiar</Text>
-              </ActionButton>
-              <ActionButton
-                style={[styles.cta, styles.ctaSecondary]}
-                onPress={() => study(true)}
-                spinnerColor={colors.textSecondary}
-                keepPendingUntilUnmount
-              >
-                <Text style={styles.ctaSecondaryText}>⌨️ Escribir</Text>
-              </ActionButton>
+        {loading ? (
+          <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
+        ) : (
+          <ScrollView contentContainerStyle={styles.scroll}>
+            {/* Qué te llevas de esta canción + acción */}
+            <View style={styles.summary}>
+              <Text style={styles.summaryText}>
+                {words.length > 0 ? `🗣️ ${words.length} ${words.length === 1 ? 'palabra' : 'palabras'}` : ''}
+                {words.length > 0 && notes.length > 0 ? '   ·   ' : ''}
+                {notes.length > 0 ? `📓 ${notes.length} ${notes.length === 1 ? 'nota' : 'notas'}` : ''}
+                {script && (words.length > 0 || notes.length > 0) ? '   ·   ' : ''}
+                {script ? '🎙️ historia' : ''}
+              </Text>
             </View>
-          )}
 
-          {/* Guion primero: es la capa de contexto más ancha (la historia de la
-              canción). Después las notas, que son el detalle fino. */}
-          <SongScript script={script} />
-          <SongLyrics verses={verses} fullLyrics={fullLyrics} title={title} artist={artist} />
-          <SongNotes notes={notes} />
+            {words.length > 0 && (
+              <View style={styles.ctaRow}>
+                <ActionButton style={[styles.cta, styles.ctaPrimary]} onPress={() => study(false)} keepPendingUntilUnmount>
+                  <Text style={styles.ctaPrimaryText}>🃏 Estudiar</Text>
+                </ActionButton>
+                <ActionButton
+                  style={[styles.cta, styles.ctaSecondary]}
+                  onPress={() => study(true)}
+                  spinnerColor={colors.textSecondary}
+                  keepPendingUntilUnmount
+                >
+                  <Text style={styles.ctaSecondaryText}>⌨️ Escribir</Text>
+                </ActionButton>
+              </View>
+            )}
 
-          {/* Vocabulario: filas desplegables que enseñan el verso */}
-          {sorted.length > 0 && (
-            <View style={styles.vocabBlock}>
-              <Text style={styles.sectionTitle}>🗣️ Vocabulario</Text>
-              <Text style={styles.sectionHint}>Toca una palabra para ver el verso donde aparece.</Text>
-              {sorted.map((w) => {
-                const a: any = analyzeTranslation(w.translation);
-                const gloss =
-                  a.kind === 'term' ? a.term
-                  : a.kind === 'senses' ? (a.header ?? '')
-                  : a.kind === 'raw' ? a.text
-                  : w.translation;
-                const isOpen = expanded.has(w.id);
-                const typeLabel = TYPE_LABEL[w.part_of_speech ?? ''];
-                return (
-                  <PressableScale key={w.id} style={styles.wordCard} onPress={() => toggle(w.id)}>
-                    <View style={styles.wordHeader}>
-                      <Text style={styles.word} numberOfLines={isOpen ? undefined : 1}>{w.word}</Text>
-                      {typeLabel ? (
-                        <View style={styles.typeBadge}><Text style={styles.typeBadgeText}>{typeLabel}</Text></View>
-                      ) : null}
-                      <Text style={styles.chevron}>{isOpen ? '⌃' : '⌄'}</Text>
-                    </View>
-                    <Text style={styles.gloss} numberOfLines={isOpen ? undefined : 1}>{gloss}</Text>
+            {/* Guion primero: es la capa de contexto más ancha (la historia de la
+                canción). Después las notas, que son el detalle fino. */}
+            <SongScript script={script} />
+            <SongLyrics verses={verses} fullLyrics={fullLyrics} title={title} artist={artist} />
+            <SongNotes notes={notes} />
 
-                    {isOpen && (
-                      <View style={styles.wordDetail}>
-                        {w.music_line ? <Verse line={w.music_line} highlight={w.music_highlight} /> : null}
-                        {a.kind === 'term' && a.explanation ? (
-                          <Text style={styles.explanation}>{a.explanation}</Text>
+            {/* Vocabulario: filas desplegables que enseñan el verso */}
+            {sorted.length > 0 && (
+              <View style={styles.vocabBlock}>
+                <Text style={styles.sectionTitle}>🗣️ Vocabulario</Text>
+                <Text style={styles.sectionHint}>Toca una palabra para ver el verso donde aparece.</Text>
+                {sorted.map((w) => {
+                  const a: any = analyzeTranslation(w.translation);
+                  const gloss =
+                    a.kind === 'term' ? a.term
+                    : a.kind === 'senses' ? (a.header ?? '')
+                    : a.kind === 'raw' ? a.text
+                    : w.translation;
+                  const isOpen = expanded.has(w.id);
+                  const typeLabel = TYPE_LABEL[w.part_of_speech ?? ''];
+                  return (
+                    <PressableScale key={w.id} style={styles.wordCard} onPress={() => toggle(w.id)}>
+                      <View style={styles.wordHeader}>
+                        <Text style={styles.word} numberOfLines={isOpen ? undefined : 1}>{w.word}</Text>
+                        {typeLabel ? (
+                          <View style={styles.typeBadge}><Text style={styles.typeBadgeText}>{typeLabel}</Text></View>
                         ) : null}
-                        {w.example_sentence ? (
-                          <View style={styles.example}>
-                            <Text style={styles.exampleEn}>{w.example_sentence}</Text>
-                            {w.example_translation ? (
-                              <Text style={styles.exampleEs}>{w.example_translation}</Text>
-                            ) : null}
-                          </View>
-                        ) : null}
+                        <Text style={styles.chevron}>{isOpen ? '⌃' : '⌄'}</Text>
                       </View>
-                    )}
-                  </PressableScale>
-                );
-              })}
-            </View>
-          )}
+                      <Text style={styles.gloss} numberOfLines={isOpen ? undefined : 1}>{gloss}</Text>
 
-          {words.length === 0 && notes.length === 0 && !script && verses.length === 0 && (
-            <Text style={styles.emptyHint}>
-              Esta canción aún no tiene contenido detallado.
-            </Text>
-          )}
-        </ScrollView>
-      )}
+                      {isOpen && (
+                        <View style={styles.wordDetail}>
+                          {w.music_line ? <Verse line={w.music_line} highlight={w.music_highlight} /> : null}
+                          {a.kind === 'term' && a.explanation ? (
+                            <Text style={styles.explanation}>{a.explanation}</Text>
+                          ) : null}
+                          {w.example_sentence ? (
+                            <View style={styles.example}>
+                              <Text style={styles.exampleEn}>{w.example_sentence}</Text>
+                              {w.example_translation ? (
+                                <Text style={styles.exampleEs}>{w.example_translation}</Text>
+                              ) : null}
+                            </View>
+                          ) : null}
+                        </View>
+                      )}
+                    </PressableScale>
+                  );
+                })}
+              </View>
+            )}
+
+            {words.length === 0 && notes.length === 0 && !script && verses.length === 0 && (
+              <Text style={styles.emptyHint}>
+                Esta canción aún no tiene contenido detallado.
+              </Text>
+            )}
+          </ScrollView>
+        )}
+      </View>
     </SafeAreaView>
   );
 }

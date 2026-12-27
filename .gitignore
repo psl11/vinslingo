@@ -63,3 +63,11 @@ letras-anotadas/
 # JSON monolítico de guiones: solo lo usan los scripts de análisis y los tests.
 # La app carga lib/data/podcast/<artista>.json, que sí se versiona.
 lib/data/podcastScripts.json
+
+# Configuración de MCP/editores: puede contener tokens de acceso (p.ej. el
+# token personal de Supabase). Nunca al repo.
+.mcp.json
+**/mcp.json
+**/mcp_config.json
+.windsurf/
+.codeium/

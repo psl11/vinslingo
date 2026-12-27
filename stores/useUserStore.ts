@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { localDateString, localYesterdayString } from '../lib/services/progressLogic';
 
 interface UserProfile {
   id: string;
@@ -54,8 +55,9 @@ const LEVEL_THRESHOLDS = [
   { level: 7, xp: 20000, title: 'Maestro' },
 ];
 
+// Día local, no UTC: ver localDateString en lib/services/progressLogic.ts.
 function getTodayDateString(): string {
-  return new Date().toISOString().split('T')[0];
+  return localDateString();
 }
 
 export const useUserStore = create<UserState>()(
@@ -137,9 +139,7 @@ export const useUserStore = create<UserState>()(
         
         if (state.lastStudyDate === today) return;
         
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toISOString().split('T')[0];
+        const yesterdayStr = localYesterdayString();
         
         const updates: Partial<UserState> = {
           todayXp: 0,
@@ -162,9 +162,7 @@ export const useUserStore = create<UserState>()(
         if (!state.profile) return;
         
         const today = getTodayDateString();
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = yesterday.toISOString().split('T')[0];
+        const yesterdayStr = localYesterdayString();
         
         let newStreak = state.profile.currentStreak;
         

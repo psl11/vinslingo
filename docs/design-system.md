@@ -28,6 +28,11 @@ sin que se note (además el `typecheck` falla si el token no existe).
 - **`fontWeight`** — `regular 400 · medium 500 · semibold 600 · bold 700 ·
   extrabold 800` (tipados como los literales que espera React Native).
 
+- **`layout`** — maquetación adaptable: `wideMinWidth 600` (umbral de pantalla
+  ancha), `contentMaxWidth 720` (tope de la columna de contenido),
+  `gridItemMinWidth 280` (ancho mínimo de tarjeta en rejilla), `studyMaxWidth
+  680` (tope de las tarjetas de ejercicio).
+
 ## Principios de espaciado ("que respire", estilo Duolingo)
 
 1. **Aire arriba**: el primer elemento no se pega al borde superior (cabeceras
@@ -66,3 +71,30 @@ Ya usan tokens: los componentes compartidos (`Card`, `Button`, `ProgressBar`),
 completo a tokens (mismo patrón). Quedan además unos pocos colores de la cola
 larga sin token (verdes/rojos de texto sobre superficie, el emerald del
 acierto): añadirlos al theme al tocarlos.
+
+## Pantallas anchas y plegables (iPhone Duo)
+
+La maquetación sale del tamaño **real y en vivo** de la ventana y de los márgenes
+seguros, nunca de un modelo de móvil concreto. La lógica pura está en
+[`lib/utils/layout.ts`](../lib/utils/layout.ts) (con tests) y se usa a través de
+[`hooks/useResponsiveLayout.ts`](../hooks/useResponsiveLayout.ts), que se
+recalcula al abrir/cerrar un plegable, girar o redimensionar el navegador sin
+perder el estado de la pantalla.
+
+- **Pantallas de pestañas** (`index`, `learn`, `review`, `profile`):
+  `contentContainerStyle={[styles.content, screenContent]}`. `screenContent`
+  pone el `paddingTop` (margen seguro superior + `spacing.xl`), los laterales
+  (con su margen seguro) y centra el contenido con tope `layout.contentMaxWidth`.
+  **No usar un `paddingTop` fijo**: el antiguo `60` dejaba un hueco vacío en la
+  PWA (iOS ya excluye la barra de estado) y en el Duo, cuya barra de estado va en
+  una columna en el borde derecho.
+- **Pantallas apiladas** (música, canción, artista, búsqueda, listados): envolver
+  el contenido del `SafeAreaView` en `<View style={screenColumn}>`.
+- **Rejilla**: en pantalla ancha (`isWide`), las tarjetas de Aprender fluyen en
+  dos columnas (`styles.grid` + `styles.gridItem`).
+- **Ejercicios**: las tarjetas de estudio se limitan a `layout.studyMaxWidth`.
+
+Medidas de referencia tomadas en un iPhone Duo real con la PWA (dic 2026):
+exterior ~380 pt de ancho útil (compacta, una columna); interior en horizontal
+~810 x 626 pt (ancha, dos columnas). En ambas la barra de estado va a la derecha
+y queda fuera del área de la web.

@@ -5,6 +5,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 interface ReviewStats {
   dueToday: number;
@@ -33,6 +34,8 @@ const CATEGORIES = [
 
 export default function ReviewScreen() {
   const router = useRouter();
+  // Márgenes seguros + ancho máximo: ver hooks/useResponsiveLayout.ts.
+  const { screenContent } = useResponsiveLayout();
   const [reviewStats, setReviewStats] = useState<ReviewStats>({
     dueToday: 0,
     overdue: 0,
@@ -110,7 +113,7 @@ export default function ReviewScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, screenContent]}>
       <View style={styles.header}>
         <Text style={styles.title}>Repasar</Text>
         <Text style={styles.subtitle}>Refuerza tu vocabulario</Text>
@@ -256,9 +259,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.screen,
   },
+  // paddingTop y laterales los pone screenContent (margen seguro real).
   content: {
-    padding: spacing.xl,
-    paddingTop: 60,
+    paddingBottom: spacing.xl,
   },
   header: {
     marginBottom: spacing.xxl,

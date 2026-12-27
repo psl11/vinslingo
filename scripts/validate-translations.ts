@@ -27,6 +27,14 @@ interface Row {
   example_translation_2?: string | null;
 }
 
+// Falsos positivos revisados a mano de la regla "conector colgante": el texto
+// termina en preposición porque ESO es la traducción, no porque la limpieza se
+// llevara un ejemplo. Clave = palabra; valor = final exacto de la explicación.
+// Solo silencia ese final exacto: si el texto cambia, la regla vuelve a mirar.
+const DANGLING_CONNECTOR_OK: Record<string, string> = {
+  'bound to': 'bound WITH es atado con.', // "bound with" = "atado con"
+};
+
 // --- Lematización mínima para comprobar que un ejemplo usa SU propia palabra ---
 // (mismo espíritu que el matcher de música: formas irregulares + flexiones +
 // phrasals separables). Ver docs/content-qa.md.
@@ -215,9 +223,11 @@ function validate(row: Row): Issue[] {
       // Conector colgante: el texto remitía a algo entrecomillado que la
       // limpieza se llevó ("Similar a ." ← Similar a "go on"; "… Opuesto" ←
       // Opuesto: "move in"). Misma familia que el "Ej", pero sin marcador.
+      const danglingOk = DANGLING_CONNECTOR_OK[row.word];
       if (
+        !(danglingOk && e.endsWith(danglingOk)) && (
         /(?:^|[\s.])(?:similar a|parecido a|opuesto|contrario|sinónimos?|antónimos?|equivale a|igual que|véase|a diferencia de)\s*\.?$/i.test(e) ||
-        /\s(?:a|de|en|con|que|como|por|para|entre|sobre)\s*\.?$/i.test(e)
+        /\s(?:a|de|en|con|que|como|por|para|entre|sobre)\s*\.?$/i.test(e))
       ) {
         add('ERROR', `explicación termina en conector colgante, ¿se llevó un ejemplo?: "${e}"`);
       }

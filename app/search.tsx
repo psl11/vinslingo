@@ -13,8 +13,10 @@ import {
 import { useRouter } from 'expo-router';
 import { VocabResultCard, VocabResultItem } from '../components/vocabulary/VocabResultCard';
 import { colors, radius, spacing, fontSize, fontWeight, webInputReset } from '../constants/theme';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 export default function SearchScreen() {
+  const { screenColumn } = useResponsiveLayout();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<VocabResultItem[]>([]);
@@ -92,78 +94,81 @@ export default function SearchScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Text style={styles.backBtnText}>← Volver</Text>
-        </Pressable>
-        <Text style={styles.title}>Buscar Vocabulario</Text>
-      </View>
-
-      {/* Search Input */}
-      <View style={styles.searchContainer}>
-        <Text style={styles.searchIcon}>🔍</Text>
-        <TextInput
-          style={[styles.searchInput, webInputReset]}
-          placeholder="Busca una palabra en inglés o español..."
-          placeholderTextColor={colors.textTertiary}
-          value={query}
-          onChangeText={handleSearch}
-          autoFocus
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          onSubmitEditing={() => Keyboard.dismiss()}
-        />
-        {query.length > 0 && (
-          <Pressable onPress={() => handleSearch('')} style={styles.clearBtn} hitSlop={12}>
-            <Text style={styles.clearBtnText}>✕</Text>
+      {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
+      <View style={screenColumn}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+            <Text style={styles.backBtnText}>← Volver</Text>
           </Pressable>
+          <Text style={styles.title}>Buscar Vocabulario</Text>
+        </View>
+
+        {/* Search Input */}
+        <View style={styles.searchContainer}>
+          <Text style={styles.searchIcon}>🔍</Text>
+          <TextInput
+            style={[styles.searchInput, webInputReset]}
+            placeholder="Busca una palabra en inglés o español..."
+            placeholderTextColor={colors.textTertiary}
+            value={query}
+            onChangeText={handleSearch}
+            autoFocus
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            onSubmitEditing={() => Keyboard.dismiss()}
+          />
+          {query.length > 0 && (
+            <Pressable onPress={() => handleSearch('')} style={styles.clearBtn} hitSlop={12}>
+              <Text style={styles.clearBtnText}>✕</Text>
+            </Pressable>
+          )}
+        </View>
+
+        {/* Section Title */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            {showRecent ? '🕐 Estudiadas recientemente' : `${results.length} resultados`}
+          </Text>
+        </View>
+
+        {/* Results */}
+        {isLoading ? (
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color="#4F46E5" />
+          </View>
+        ) : displayData.length > 0 ? (
+          <FlatList
+            data={displayData}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
+          />
+        ) : hasSearched ? (
+          <View style={styles.centered}>
+            <Text style={styles.emptyEmoji}>🔎</Text>
+            <Text style={styles.emptyText}>
+              No se encontraron resultados para "{query}"
+            </Text>
+          </View>
+        ) : !showRecent ? (
+          <View style={styles.centered}>
+            <Text style={styles.emptyEmoji}>✏️</Text>
+            <Text style={styles.emptyText}>
+              Escribe al menos 2 caracteres para buscar
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.centered}>
+            <Text style={styles.emptyEmoji}>📚</Text>
+            <Text style={styles.emptyText}>
+              Aún no has estudiado ninguna palabra
+            </Text>
+          </View>
         )}
       </View>
-
-      {/* Section Title */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {showRecent ? '🕐 Estudiadas recientemente' : `${results.length} resultados`}
-        </Text>
-      </View>
-
-      {/* Results */}
-      {isLoading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#4F46E5" />
-        </View>
-      ) : displayData.length > 0 ? (
-        <FlatList
-          data={displayData}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          keyboardShouldPersistTaps="handled"
-        />
-      ) : hasSearched ? (
-        <View style={styles.centered}>
-          <Text style={styles.emptyEmoji}>🔎</Text>
-          <Text style={styles.emptyText}>
-            No se encontraron resultados para "{query}"
-          </Text>
-        </View>
-      ) : !showRecent ? (
-        <View style={styles.centered}>
-          <Text style={styles.emptyEmoji}>✏️</Text>
-          <Text style={styles.emptyText}>
-            Escribe al menos 2 caracteres para buscar
-          </Text>
-        </View>
-      ) : (
-        <View style={styles.centered}>
-          <Text style={styles.emptyEmoji}>📚</Text>
-          <Text style={styles.emptyText}>
-            Aún no has estudiado ninguna palabra
-          </Text>
-        </View>
-      )}
     </SafeAreaView>
   );
 }

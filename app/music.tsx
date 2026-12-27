@@ -6,6 +6,7 @@ import { ActionButton } from '../components/ui/ActionButton';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { countScriptsByArtist } from '../lib/data/scriptIndex';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
+import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 const CARD_COUNT_OPTIONS = [5, 10, 15, 20];
 
@@ -29,6 +30,7 @@ type Cat = { category: string; wordCount: number };
 type Artist = { id: string; name: string; wordCount: number; songCount: number };
 
 export default function MusicScreen() {
+  const { screenColumn } = useResponsiveLayout();
   const router = useRouter();
   const { selectedCEFRLevels } = useSettingsStore();
   const [cardsPerRound, setCardsPerRound] = useState(10);
@@ -112,95 +114,98 @@ export default function MusicScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <Text style={styles.backBtnText}>← Volver</Text>
-        </Pressable>
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, { flex: 1 }]}>🎵 Aprende con tu música</Text>
-          {/* El sync está gateado (6 h la música, 5 min el vocabulario) para no
-              machacar la red en cada arranque. Este botón lo fuerza: es la única
-              forma de ver contenido recién publicado sin esperar. */}
-          <PressableScale style={styles.refreshBtn} onPress={refreshContent} disabled={refreshing}>
-            {refreshing
-              ? <ActivityIndicator size="small" color={colors.primary} />
-              : <Text style={styles.refreshBtnText}>⟳</Text>}
-          </PressableScale>
-        </View>
-        <Text style={styles.subtitle}>
-          {totals.words} palabras de tu vocabulario aparecen en {totals.songs} de tus canciones.
-        </Text>
-      </View>
-
-      {isLoading ? (
-        <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
-      ) : totals.words === 0 ? (
-        <View style={styles.centered}>
-          <Text style={styles.emptyEmoji}>🎧</Text>
-          <Text style={styles.emptyText}>
-            Aún no hay coincidencias entre tu música y tu vocabulario. Vuelve a intentarlo en un momento.
+      {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
+      <View style={screenColumn}>
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+            <Text style={styles.backBtnText}>← Volver</Text>
+          </Pressable>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, { flex: 1 }]}>🎵 Aprende con tu música</Text>
+            {/* El sync está gateado (6 h la música, 5 min el vocabulario) para no
+                machacar la red en cada arranque. Este botón lo fuerza: es la única
+                forma de ver contenido recién publicado sin esperar. */}
+            <PressableScale style={styles.refreshBtn} onPress={refreshContent} disabled={refreshing}>
+              {refreshing
+                ? <ActivityIndicator size="small" color={colors.primary} />
+                : <Text style={styles.refreshBtnText}>⟳</Text>}
+            </PressableScale>
+          </View>
+          <Text style={styles.subtitle}>
+            {totals.words} palabras de tu vocabulario aparecen en {totals.songs} de tus canciones.
           </Text>
         </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {/* Controles */}
-          <Text style={styles.cardCountLabel}>Tarjetas por ronda</Text>
-          <View style={styles.cardCountRow}>
-            {CARD_COUNT_OPTIONS.map((n) => (
-              <PressableScale
-                key={n}
-                style={[styles.cardCountChip, cardsPerRound === n && styles.cardCountChipSelected]}
-                onPress={() => setCardsPerRound(n)}
-              >
-                <Text style={[styles.cardCountText, cardsPerRound === n && styles.cardCountTextSelected]}>{n}</Text>
-              </PressableScale>
-            ))}
-          </View>
 
-          <View style={styles.modeRow}>
-            {([[false, '🃏 Tarjetas'], [true, '⌨️ Escribir']] as [boolean, string][]).map(([val, label]) => (
-              <PressableScale
-                key={label}
-                style={[styles.modeChip, typing === val && styles.modeChipSelected]}
-                onPress={() => setTyping(val)}
-              >
-                <Text style={[styles.modeText, typing === val && styles.modeTextSelected]}>{label}</Text>
-              </PressableScale>
-            ))}
+        {isLoading ? (
+          <View style={styles.centered}><ActivityIndicator size="large" color={colors.primary} /></View>
+        ) : totals.words === 0 ? (
+          <View style={styles.centered}>
+            <Text style={styles.emptyEmoji}>🎧</Text>
+            <Text style={styles.emptyText}>
+              Aún no hay coincidencias entre tu música y tu vocabulario. Vuelve a intentarlo en un momento.
+            </Text>
           </View>
-
-          {/* Top recurrentes */}
-          <PressableScale style={styles.topCard} onPress={() => go({ top: '1' })}>
-            <Text style={styles.rowEmoji}>🔥</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.topTitle}>Top recurrentes</Text>
-              <Text style={styles.topDesc}>Las palabras que salen en más de tus canciones</Text>
+        ) : (
+          <ScrollView contentContainerStyle={styles.scroll}>
+            {/* Controles */}
+            <Text style={styles.cardCountLabel}>Tarjetas por ronda</Text>
+            <View style={styles.cardCountRow}>
+              {CARD_COUNT_OPTIONS.map((n) => (
+                <PressableScale
+                  key={n}
+                  style={[styles.cardCountChip, cardsPerRound === n && styles.cardCountChipSelected]}
+                  onPress={() => setCardsPerRound(n)}
+                >
+                  <Text style={[styles.cardCountText, cardsPerRound === n && styles.cardCountTextSelected]}>{n}</Text>
+                </PressableScale>
+              ))}
             </View>
-            <Text style={styles.rowChevron}>›</Text>
-          </PressableScale>
 
-          {/* Por tipo */}
-          <Text style={styles.sectionTitle}>Por tipo</Text>
-          {categories.map((c) => {
-            const m = catMeta(c.category);
-            return <Row key={c.category} emoji={m.emoji} label={m.label} count={c.wordCount} onPress={() => go({ musicCategory: c.category })} />;
-          })}
+            <View style={styles.modeRow}>
+              {([[false, '🃏 Tarjetas'], [true, '⌨️ Escribir']] as [boolean, string][]).map(([val, label]) => (
+                <PressableScale
+                  key={label}
+                  style={[styles.modeChip, typing === val && styles.modeChipSelected]}
+                  onPress={() => setTyping(val)}
+                >
+                  <Text style={[styles.modeText, typing === val && styles.modeTextSelected]}>{label}</Text>
+                </PressableScale>
+              ))}
+            </View>
 
-          {/* Por artista → pantalla del artista (sus canciones + repasar todo).
-              Se entra por artista, no por un listado plano de ~300 canciones. */}
-          <Text style={styles.sectionTitle}>Por artista</Text>
-          {artists.map((a) => (
-            <Row
-              key={a.id}
-              emoji="🎤"
-              label={a.name}
-              count={a.wordCount}
-              scripts={countScriptsByArtist(a.name)}
-              onPress={() => router.push({ pathname: '/artist', params: { artistId: a.id, name: a.name, wordCount: String(a.wordCount) } })}
-            />
-          ))}
-        </ScrollView>
-      )}
+            {/* Top recurrentes */}
+            <PressableScale style={styles.topCard} onPress={() => go({ top: '1' })}>
+              <Text style={styles.rowEmoji}>🔥</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.topTitle}>Top recurrentes</Text>
+                <Text style={styles.topDesc}>Las palabras que salen en más de tus canciones</Text>
+              </View>
+              <Text style={styles.rowChevron}>›</Text>
+            </PressableScale>
+
+            {/* Por tipo */}
+            <Text style={styles.sectionTitle}>Por tipo</Text>
+            {categories.map((c) => {
+              const m = catMeta(c.category);
+              return <Row key={c.category} emoji={m.emoji} label={m.label} count={c.wordCount} onPress={() => go({ musicCategory: c.category })} />;
+            })}
+
+            {/* Por artista → pantalla del artista (sus canciones + repasar todo).
+                Se entra por artista, no por un listado plano de ~300 canciones. */}
+            <Text style={styles.sectionTitle}>Por artista</Text>
+            {artists.map((a) => (
+              <Row
+                key={a.id}
+                emoji="🎤"
+                label={a.name}
+                count={a.wordCount}
+                scripts={countScriptsByArtist(a.name)}
+                onPress={() => router.push({ pathname: '/artist', params: { artistId: a.id, name: a.name, wordCount: String(a.wordCount) } })}
+              />
+            ))}
+          </ScrollView>
+        )}
+      </View>
     </SafeAreaView>
   );
 }

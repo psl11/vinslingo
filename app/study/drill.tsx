@@ -10,7 +10,7 @@ import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useUserStore } from '../../stores/useUserStore';
 import type { DrillExercise } from '../../lib/drill/exerciseGenerator';
 import { SimpleQuality } from '../../lib/srs/fsrs';
-import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { colors, radius, spacing, fontSize, fontWeight, layout } from '../../constants/theme';
 
 // Modo "Entrenamiento" (drill de palabras falladas, estilo Duolingo).
 // Cola de ejercicios por etapas (reconocer → comprender → producir); los fallos
@@ -367,7 +367,11 @@ const styles = StyleSheet.create({
   closeBtnText: { fontSize: fontSize.lg, color: colors.textSecondary },
   progressWrap: { flex: 1 },
   cardArea: { flex: 1, paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
-  exerciseArea: { flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl },
+  // Tope de ancho en pantallas anchas: el ejercicio sigue siendo una tarjeta.
+  exerciseArea: {
+    flex: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl,
+    width: '100%', maxWidth: layout.studyMaxWidth, alignSelf: 'center',
+  },
   exerciseTitle: {
     fontSize: fontSize.sm, fontWeight: fontWeight.semibold, color: colors.textSecondary,
     textTransform: 'uppercase', letterSpacing: 1, textAlign: 'center', marginBottom: spacing.xl,

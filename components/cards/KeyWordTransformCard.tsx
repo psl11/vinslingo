@@ -4,6 +4,7 @@ import { PressableScale } from '../ui/PressableScale';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { colors, radius, spacing, fontSize, fontWeight, webInputReset } from '../../constants/theme';
+import { normalizeForCompare } from '../../lib/utils/fuzzyMatch';
 
 interface KeyWordTransformCardProps {
   originalSentence: string;  // "I last saw her three years ago."
@@ -17,9 +18,8 @@ interface KeyWordTransformCardProps {
   onResult: (isCorrect: boolean) => void;
 }
 
-function normalise(s: string): string {
-  return s.toLowerCase().replace(/['']/g, "'").replace(/\s+/g, ' ').trim();
-}
+// Comparación tolerante a mayúsculas, espacios y apóstrofos curvos de iOS.
+const normalise = normalizeForCompare;
 
 export function KeyWordTransformCard({
   originalSentence,

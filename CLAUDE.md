@@ -16,6 +16,11 @@ nunca hex ni números sueltos; si falta un color, añadirlo al theme. Todo
 foco en web). Detalle completo, principios de espaciado y estado de la migración
 en [`docs/design-system.md`](docs/design-system.md).
 
+**Pantallas anchas / plegables (iPhone Duo):** nada de `paddingTop` fijos ni
+anchos de un modelo concreto; usar `useResponsiveLayout()` (`screenContent` en
+pestañas, `screenColumn` en pantallas apiladas). Detalle en la sección
+"Pantallas anchas y plegables" de [`docs/design-system.md`](docs/design-system.md).
+
 **Regla de documentación:** cualquier cambio estructural (sistema de diseño,
 esquema de datos, features nuevas, decisiones de arquitectura) debe quedar
 reflejado en un `.md` del repo (`docs/` o este CLAUDE.md), no solo en el código,

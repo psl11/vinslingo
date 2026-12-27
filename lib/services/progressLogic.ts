@@ -55,3 +55,21 @@ export function calculateMasteryLevel(reps: number, stability: number): number {
   if (stability < 30) return 2;
   return 3;
 }
+
+// Fecha de calendario LOCAL "YYYY-MM-DD". No usar toISOString().split('T')[0]:
+// eso da la fecha en UTC, y en España lo estudiado entre medianoche y la 1-2h
+// contaría para el día anterior (racha y estadísticas de hoy desplazadas),
+// mientras el resto de la app (computeStreakUpdate, progressService) usa la
+// medianoche local.
+export function localDateString(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// Fecha local del día anterior a `d` (respeta cambios de horario de verano).
+export function localYesterdayString(d: Date = new Date()): string {
+  const y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  return localDateString(y);
+}

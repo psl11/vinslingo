@@ -6,7 +6,8 @@ import { useFocusEffect } from 'expo-router';
 import { Card } from '../../components/ui/Card';
 import { useVocabularyStats } from '../../hooks/useVocabulary';
 import { KNOWN_PARTICLES } from '../../lib/vocabulary/particleHints';
-import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { colors, layout, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
 
 // Partículas con suficientes phrasal verbs para una sesión útil.
 const PARTICLE_CHIPS = KNOWN_PARTICLES.slice(0, 9); // up, out, on, off, down, in, back, over, away
@@ -32,6 +33,8 @@ const SOURCE_FILTERS: { key: SourceFilter; label: string }[] = [
 
 export default function LearnScreen() {
   const router = useRouter();
+  // Márgenes seguros + ancho máximo: ver hooks/useResponsiveLayout.ts.
+  const { screenContent, isWide } = useResponsiveLayout();
   const { stats, isLoading, refresh } = useVocabularyStats();
   const [cardsPerRound, setCardsPerRound] = useState(10);
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
@@ -161,7 +164,7 @@ export default function LearnScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.content, screenContent]}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View>
@@ -248,14 +251,14 @@ export default function LearnScreen() {
         <Text style={styles.savedChevron}>›</Text>
       </PressableScale>
 
-      <View style={styles.categories}>
+      <View style={[styles.categories, isWide && styles.grid]}>
         {categories.map((category) => {
           const progress = category.totalWords > 0 
             ? Math.round((category.completedWords / category.totalWords) * 100) 
             : 0;
 
           return (
-            <Card key={category.id} style={styles.categoryCard}>
+            <Card key={category.id} style={[styles.categoryCard, isWide && styles.gridItem]}>
               <View style={styles.categoryHeader}>
                 <Text style={styles.categoryEmoji}>{category.emoji}</Text>
                 <View style={styles.categoryInfo}>
@@ -344,161 +347,164 @@ export default function LearnScreen() {
           ))}
         </View>
 
-        <Card style={styles.categoryCard}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryEmoji}>🚀</Text>
-            <View style={styles.categoryInfo}>
-              <Text style={styles.categoryTitle}>Rellena la partícula</Text>
-              <Text style={styles.categoryDescription}>
-                Phrasal verbs: elige up, off, on...
-              </Text>
+        {/* En pantalla ancha (Duo abierto, tablet) las tarjetas van en rejilla. */}
+        <View style={isWide ? styles.grid : undefined}>
+          <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
+            <View style={styles.categoryHeader}>
+              <Text style={styles.categoryEmoji}>🚀</Text>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryTitle}>Rellena la partícula</Text>
+                <Text style={styles.categoryDescription}>
+                  Phrasal verbs: elige up, off, on...
+                </Text>
+              </View>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelText}>A2-B2</Text>
+              </View>
             </View>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>A2-B2</Text>
+            <View style={styles.modeButtons}>
+              <PressableScale
+                style={[styles.modeButton, styles.modeButtonGapFill]}
+                onPress={() => router.push({
+                  pathname: '/study/gap-fill',
+                  params: { category: 'phrasal_particle', limit: String(cardsPerRound), source: 'all' },
+                })}
+              >
+                <Text style={styles.modeButtonText}>Practicar</Text>
+              </PressableScale>
             </View>
-          </View>
-          <View style={styles.modeButtons}>
-            <PressableScale
-              style={[styles.modeButton, styles.modeButtonGapFill]}
-              onPress={() => router.push({
-                pathname: '/study/gap-fill',
-                params: { category: 'phrasal_particle', limit: String(cardsPerRound), source: 'all' },
-              })}
-            >
-              <Text style={styles.modeButtonText}>Practicar</Text>
-            </PressableScale>
-          </View>
-        </Card>
+          </Card>
 
-        <Card style={styles.categoryCard}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryEmoji}>🔗</Text>
-            <View style={styles.categoryInfo}>
-              <Text style={styles.categoryTitle}>Multiple Choice</Text>
-              <Text style={styles.categoryDescription}>
-                Conectores y vocabulario (Part 1)
-              </Text>
+          <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
+            <View style={styles.categoryHeader}>
+              <Text style={styles.categoryEmoji}>🔗</Text>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryTitle}>Multiple Choice</Text>
+                <Text style={styles.categoryDescription}>
+                  Conectores y vocabulario (Part 1)
+                </Text>
+              </View>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelText}>B1-C1</Text>
+              </View>
             </View>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>B1-C1</Text>
+            <View style={styles.modeButtons}>
+              <PressableScale
+                style={[styles.modeButton, styles.modeButtonGapFill]}
+                onPress={() => router.push({
+                  pathname: '/study/gap-fill',
+                  params: { category: 'connector', limit: String(cardsPerRound), source: sourceFilter },
+                })}
+              >
+                <Text style={styles.modeButtonText}>Practicar</Text>
+              </PressableScale>
             </View>
-          </View>
-          <View style={styles.modeButtons}>
-            <PressableScale
-              style={[styles.modeButton, styles.modeButtonGapFill]}
-              onPress={() => router.push({
-                pathname: '/study/gap-fill',
-                params: { category: 'connector', limit: String(cardsPerRound), source: sourceFilter },
-              })}
-            >
-              <Text style={styles.modeButtonText}>Practicar</Text>
-            </PressableScale>
-          </View>
-        </Card>
+          </Card>
 
-        <Card style={styles.categoryCard}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryEmoji}>🔤</Text>
-            <View style={styles.categoryInfo}>
-              <Text style={styles.categoryTitle}>Word Formation</Text>
-              <Text style={styles.categoryDescription}>
-                Transforma la palabra base (Part 3)
-              </Text>
+          <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
+            <View style={styles.categoryHeader}>
+              <Text style={styles.categoryEmoji}>🔤</Text>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryTitle}>Word Formation</Text>
+                <Text style={styles.categoryDescription}>
+                  Transforma la palabra base (Part 3)
+                </Text>
+              </View>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelText}>B1-C1</Text>
+              </View>
             </View>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>B1-C1</Text>
+            <View style={styles.modeButtons}>
+              <PressableScale
+                style={[styles.modeButton, styles.modeButtonGapFill]}
+                onPress={() => router.push({
+                  pathname: '/study/gap-fill',
+                  params: { category: 'word_formation', limit: String(cardsPerRound), source: sourceFilter },
+                })}
+              >
+                <Text style={styles.modeButtonText}>Practicar</Text>
+              </PressableScale>
             </View>
-          </View>
-          <View style={styles.modeButtons}>
-            <PressableScale
-              style={[styles.modeButton, styles.modeButtonGapFill]}
-              onPress={() => router.push({
-                pathname: '/study/gap-fill',
-                params: { category: 'word_formation', limit: String(cardsPerRound), source: sourceFilter },
-              })}
-            >
-              <Text style={styles.modeButtonText}>Practicar</Text>
-            </PressableScale>
-          </View>
-        </Card>
+          </Card>
 
-        <Card style={styles.categoryCard}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryEmoji}>🔑</Text>
-            <View style={styles.categoryInfo}>
-              <Text style={styles.categoryTitle}>Key Word Transformation</Text>
-              <Text style={styles.categoryDescription}>
-                Reescribe usando una palabra clave (Part 4)
-              </Text>
+          <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
+            <View style={styles.categoryHeader}>
+              <Text style={styles.categoryEmoji}>🔑</Text>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryTitle}>Key Word Transformation</Text>
+                <Text style={styles.categoryDescription}>
+                  Reescribe usando una palabra clave (Part 4)
+                </Text>
+              </View>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelText}>B1-C1</Text>
+              </View>
             </View>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>B1-C1</Text>
+            <View style={styles.modeButtons}>
+              <PressableScale
+                style={[styles.modeButton, styles.modeButtonGapFill]}
+                onPress={() => router.push({
+                  pathname: '/study/gap-fill',
+                  params: { category: 'key_word_transformation', limit: String(cardsPerRound), source: sourceFilter },
+                })}
+              >
+                <Text style={styles.modeButtonText}>Practicar</Text>
+              </PressableScale>
             </View>
-          </View>
-          <View style={styles.modeButtons}>
-            <PressableScale
-              style={[styles.modeButton, styles.modeButtonGapFill]}
-              onPress={() => router.push({
-                pathname: '/study/gap-fill',
-                params: { category: 'key_word_transformation', limit: String(cardsPerRound), source: sourceFilter },
-              })}
-            >
-              <Text style={styles.modeButtonText}>Practicar</Text>
-            </PressableScale>
-          </View>
-        </Card>
+          </Card>
 
-        <Card style={styles.categoryCard}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryEmoji}>🔍</Text>
-            <View style={styles.categoryInfo}>
-              <Text style={styles.categoryTitle}>Error Correction</Text>
-              <Text style={styles.categoryDescription}>
-                Encuentra y corrige el error
-              </Text>
+          <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
+            <View style={styles.categoryHeader}>
+              <Text style={styles.categoryEmoji}>🔍</Text>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryTitle}>Error Correction</Text>
+                <Text style={styles.categoryDescription}>
+                  Encuentra y corrige el error
+                </Text>
+              </View>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelText}>B1-C1</Text>
+              </View>
             </View>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>B1-C1</Text>
+            <View style={styles.modeButtons}>
+              <PressableScale
+                style={[styles.modeButton, styles.modeButtonGapFill]}
+                onPress={() => router.push({
+                  pathname: '/study/gap-fill',
+                  params: { category: 'error_correction', limit: String(cardsPerRound), source: sourceFilter },
+                })}
+              >
+                <Text style={styles.modeButtonText}>Practicar</Text>
+              </PressableScale>
             </View>
-          </View>
-          <View style={styles.modeButtons}>
-            <PressableScale
-              style={[styles.modeButton, styles.modeButtonGapFill]}
-              onPress={() => router.push({
-                pathname: '/study/gap-fill',
-                params: { category: 'error_correction', limit: String(cardsPerRound), source: sourceFilter },
-              })}
-            >
-              <Text style={styles.modeButtonText}>Practicar</Text>
-            </PressableScale>
-          </View>
-        </Card>
+          </Card>
 
-        <Card style={styles.categoryCard}>
-          <View style={styles.categoryHeader}>
-            <Text style={styles.categoryEmoji}>📝</Text>
-            <View style={styles.categoryInfo}>
-              <Text style={styles.categoryTitle}>Open Cloze</Text>
-              <Text style={styles.categoryDescription}>
-                Escribe la palabra que falta (Part 2)
-              </Text>
+          <Card style={[styles.categoryCard, isWide && styles.gridItem]}>
+            <View style={styles.categoryHeader}>
+              <Text style={styles.categoryEmoji}>📝</Text>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryTitle}>Open Cloze</Text>
+                <Text style={styles.categoryDescription}>
+                  Escribe la palabra que falta (Part 2)
+                </Text>
+              </View>
+              <View style={styles.levelBadge}>
+                <Text style={styles.levelText}>B1-C1</Text>
+              </View>
             </View>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>B1-C1</Text>
+            <View style={styles.modeButtons}>
+              <PressableScale
+                style={[styles.modeButton, styles.modeButtonGapFill]}
+                onPress={() => router.push({
+                  pathname: '/study/gap-fill',
+                  params: { category: 'open_cloze', limit: String(cardsPerRound), source: sourceFilter },
+                })}
+              >
+                <Text style={styles.modeButtonText}>Practicar</Text>
+              </PressableScale>
             </View>
-          </View>
-          <View style={styles.modeButtons}>
-            <PressableScale
-              style={[styles.modeButton, styles.modeButtonGapFill]}
-              onPress={() => router.push({
-                pathname: '/study/gap-fill',
-                params: { category: 'open_cloze', limit: String(cardsPerRound), source: sourceFilter },
-              })}
-            >
-              <Text style={styles.modeButtonText}>Practicar</Text>
-            </PressableScale>
-          </View>
-        </Card>
+          </Card>
+        </View>
       </View>
     </ScrollView>
   );
@@ -520,9 +526,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.screen,
   },
+  // paddingTop y laterales los pone screenContent (margen seguro real).
   content: {
-    padding: spacing.xl,
-    paddingTop: 60,
+    paddingBottom: spacing.xl,
   },
   header: {
     marginBottom: spacing.xxl,
@@ -555,6 +561,18 @@ const styles = StyleSheet.create({
   },
   categories: {
     gap: spacing.lg,
+  },
+  // Rejilla para pantallas anchas: las tarjetas fluyen en 2 columnas (o más si
+  // cabe) con un ancho mínimo, y la última se estira si queda sola.
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.lg,
+  },
+  gridItem: {
+    flexGrow: 1,
+    flexBasis: layout.gridItemMinWidth,
+    marginBottom: 0,
   },
   categoryCard: {
     padding: spacing.lg,

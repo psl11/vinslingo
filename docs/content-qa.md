@@ -31,6 +31,9 @@ quitarlos no quede basura:
 - **Conector colgante** (`Similar a .`, `… Opuesto`): la explicación remitía a algo
   entrecomillado —otro phrasal, un ejemplo— y la limpieza se llevó la referencia,
   dejando el conector solo. Misma familia que el `Ej`, pero sin marcador.
+  Si el texto termina en preposición porque esa ES la traducción (`bound WITH es
+  atado con.`), es un falso positivo: se añade a `DANGLING_CONNECTOR_OK` en el
+  script con el final exacto, así solo se silencia ese texto y no la regla.
 - Comilla suelta, signo colgante, o explicación sospechosamente corta.
 
 **Ejemplos que ilustran SU palabra** — caza el fallo intolerable de una ficha de
