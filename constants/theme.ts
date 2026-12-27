@@ -120,4 +120,12 @@ export const layout = {
   // Tope de las tarjetas de ejercicio (estudio, huecos, drill): así siguen
   // pareciendo una tarjeta y no una franja en pantallas anchas.
   studyMaxWidth: 680,
+  // Barra de pestañas: alto de la zona de contenido con la etiqueta debajo del
+  // icono (compacta) y al lado (ancha). Menos de 56 recorta emoji + etiqueta.
+  tabBarContentStacked: 56,
+  tabBarContentInline: 44,
+  // Relleno inferior mínimo, y cuánto puede meterse la barra en el margen seguro
+  // de abajo (la línea de inicio de iOS solo ocupa los ~13pt últimos de 34).
+  tabBarMinBottom: 14,
+  tabBarInsetOverlap: 12,
 } as const;

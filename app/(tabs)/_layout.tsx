@@ -1,7 +1,9 @@
 import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { colors, fontSize, fontWeight } from '../../constants/theme';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
+import { computeTabBar } from '../../lib/utils/layout';
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, string> = {
@@ -22,21 +24,16 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { isWide } = useResponsiveLayout();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        // La zona de contenido = height - paddingTop - paddingBottom. Antes
-        // era 57 - 8 - insets = 49px fijos (el +insets de la altura lo anulaba
-        // el paddingBottom), insuficiente para el emoji (24px) + etiqueta (12px)
-        // → las etiquetas se recortaban. Ahora la zona de contenido es ~60px.
-        // insets.bottom sigue reservando el home indicator en nativo; en web es
-        // 0 (el navegador/standalone ya excluye la zona insegura).
-        // +14 de paddingBottom para que las etiquetas no queden pegadas al
-        // borde inferior (en web insets.bottom es 0). La altura crece igual
-        // para mantener la zona de contenido (~56px, sin recorte).
-        tabBarStyle: [styles.tabBar, { height: 78 + insets.bottom, paddingBottom: insets.bottom + 14 }],
+        // Alto y relleno según el margen seguro real: ver computeTabBar.
+        tabBarStyle: [styles.tabBar, computeTabBar(insets.bottom, isWide)],
+        // Explícito para que coincida siempre con el alto elegido arriba.
+        tabBarLabelPosition: isWide ? 'beside-icon' : 'below-icon',
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarLabelStyle: styles.tabLabel,
@@ -79,7 +76,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderTopWidth: 1,
     borderTopColor: colors.surfaceSubtle,
-    paddingTop: spacing.sm,
   },
   tabLabel: {
     fontSize: fontSize.xs,
