@@ -73,3 +73,32 @@ export function localYesterdayString(d: Date = new Date()): string {
   const y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
   return localDateString(y);
 }
+
+export interface ReviewDates {
+  last_review: number | null;
+  last_reviewed_at: number | null;
+}
+
+// Al descargar, ¿manda la fila del servidor sobre la local? Sí, salvo que el
+// último repaso local sea posterior (todavía sin subir). En empate manda el
+// servidor, que acumula los aciertos y fallos de todos los dispositivos.
+export function remoteProgressWins(local: ReviewDates, remote: ReviewDates): boolean {
+  const when = (r: ReviewDates) => r.last_review ?? r.last_reviewed_at ?? 0;
+  return when(remote) >= when(local);
+}
+
+// La más reciente de dos fechas "YYYY-MM-DD" (se ordenan alfabéticamente).
+export function latestDateString(a: string | null, b: string | null): string | null {
+  if (!a || !b) return a ?? b;
+  return a > b ? a : b;
+}
+
+// Racha que hay que ENSEÑAR. El servidor solo recalcula current_streak al
+// estudiar, así que tras días sin estudiar sigue guardando la antigua.
+export function visibleStreak(
+  streak: number,
+  lastStudyDate: string | null,
+  now: Date = new Date()
+): number {
+  return lastStudyDate && lastStudyDate >= localYesterdayString(now) ? streak : 0;
+}

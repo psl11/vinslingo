@@ -68,6 +68,7 @@ export const LOCAL_SCHEMA = `
   );
 
   -- Índices para user_vocabulary
+  -- El índice único por vocabulary_id se crea en dedupeUserVocabulary.ts, no aquí.
   CREATE INDEX IF NOT EXISTS idx_user_vocab_review ON user_vocabulary(next_review_at);
   CREATE INDEX IF NOT EXISTS idx_user_vocab_mastery ON user_vocabulary(mastery_level);
   CREATE INDEX IF NOT EXISTS idx_user_vocab_sync ON user_vocabulary(needs_sync);

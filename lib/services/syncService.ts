@@ -2,6 +2,7 @@ import { supabase } from '../supabase';
 import { runQuery, runStatement, withTransaction } from '../database/client';
 import { getPendingSyncItems } from '../database/queries';
 import { fetchAllPages } from '../utils/fetchAllPages';
+import { remoteProgressWins, type ReviewDates } from './progressLogic';
 
 export interface SyncResult {
   uploaded: number;
@@ -160,17 +161,15 @@ async function syncQueuedVocabularyProgress(
 }
 
 /**
- * Baja todo el progreso del usuario y lo escribe en SQLite. Devuelve las filas
- * escritas. OJO: al ser INSERT OR REPLACE, hay que escribir TODAS las columnas de
- * estado (incluidas las FSRS) o el replace las machacaría con sus defaults y se
- * perdería la programación local.
+ * Baja todo el progreso del usuario y lo fusiona en SQLite, palabra a palabra.
+ * Devuelve las filas escritas.
  *
- * `onlyMissing`: no toca las palabras que ya tengan progreso en el dispositivo.
+ * Se empareja por `vocabulary_id`, NO por id: el id de cada fila lo generan por
+ * separado el dispositivo y Supabase, y emparejar por él duplicaba las palabras.
+ * Si el repaso local es más reciente (p. ej. aún no se ha podido subir) se
+ * respeta; ver remoteProgressWins. Se escriben TODAS las columnas de estado.
  */
-async function downloadUserVocabulary(
-  userId: string,
-  { onlyMissing = false }: { onlyMissing?: boolean } = {}
-): Promise<number> {
+async function downloadUserVocabulary(userId: string): Promise<number> {
   // Primero se baja todo y luego se escribe: si falla la red no queda a medias.
   const userVocab = await fetchAllPages<any>((from, to) =>
     supabase
@@ -188,48 +187,65 @@ async function downloadUserVocabulary(
   // fila con runStatement suelto es un round-trip al worker por fila (lento
   // en la PWA cuando el usuario tiene cientos de palabras repasadas).
   await withTransaction(async (db) => {
-    const existing = new Set<string>();
-    if (onlyMissing) {
-      const local = await db.getAllAsync<{ vocabulary_id: string }>(
-        'SELECT vocabulary_id FROM user_vocabulary'
-      );
-      local.forEach((r) => existing.add(r.vocabulary_id));
-    }
+    const localRows = await db.getAllAsync<{ vocabulary_id: string } & ReviewDates>(
+      'SELECT vocabulary_id, last_review, last_reviewed_at FROM user_vocabulary'
+    );
+    const local = new Map(localRows.map((r) => [r.vocabulary_id, r]));
+
     for (const item of userVocab) {
-      if (existing.has(item.vocabulary_id)) continue;
-      await db.runAsync(
-        `INSERT OR REPLACE INTO user_vocabulary (
-          id, vocabulary_id, ease_factor, interval_days, repetitions,
-          next_review_at, last_reviewed_at, times_correct, times_incorrect,
-          mastery_level,
-          stability, difficulty, elapsed_days, scheduled_days, learning_steps,
-          reps, lapses, fsrs_state, due, last_review,
-          updated_at, needs_sync
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-        [
-          item.id,
-          item.vocabulary_id,
-          item.ease_factor ?? 2.5,
-          item.interval_days ?? 0,
-          item.repetitions ?? 0,
-          toMs(item.next_review_at),
-          toMs(item.last_reviewed_at),
-          item.times_correct ?? 0,
-          item.times_incorrect ?? 0,
-          item.mastery_level ?? 0,
-          item.stability ?? 0,
-          item.difficulty ?? 0,
-          item.elapsed_days ?? 0,
-          item.scheduled_days ?? 0,
-          item.learning_steps ?? 0,
-          item.reps ?? 0,
-          item.lapses ?? 0,
-          item.fsrs_state ?? 0,
-          toMs(item.due),
-          toMs(item.last_review),
-          Date.now(),
-        ]
-      );
+      const lastReview = toMs(item.last_review);
+      const lastReviewedAt = toMs(item.last_reviewed_at);
+      const mine = local.get(item.vocabulary_id);
+      if (mine && !remoteProgressWins(mine, { last_review: lastReview, last_reviewed_at: lastReviewedAt })) {
+        continue;
+      }
+      const values = [
+        item.ease_factor ?? 2.5,
+        item.interval_days ?? 0,
+        item.repetitions ?? 0,
+        toMs(item.next_review_at),
+        lastReviewedAt,
+        item.times_correct ?? 0,
+        item.times_incorrect ?? 0,
+        item.mastery_level ?? 0,
+        item.stability ?? 0,
+        item.difficulty ?? 0,
+        item.elapsed_days ?? 0,
+        item.scheduled_days ?? 0,
+        item.learning_steps ?? 0,
+        item.reps ?? 0,
+        item.lapses ?? 0,
+        item.fsrs_state ?? 0,
+        toMs(item.due),
+        lastReview,
+        Date.now(),
+      ];
+      if (mine) {
+        await db.runAsync(
+          `UPDATE user_vocabulary SET
+            ease_factor = ?, interval_days = ?, repetitions = ?,
+            next_review_at = ?, last_reviewed_at = ?, times_correct = ?, times_incorrect = ?,
+            mastery_level = ?,
+            stability = ?, difficulty = ?, elapsed_days = ?, scheduled_days = ?, learning_steps = ?,
+            reps = ?, lapses = ?, fsrs_state = ?, due = ?, last_review = ?,
+            updated_at = ?, needs_sync = 0
+          WHERE vocabulary_id = ?`,
+          [...values, item.vocabulary_id]
+        );
+      } else {
+        // OR IGNORE: si el usuario acaba de estudiar esta palabra, manda lo suyo.
+        await db.runAsync(
+          `INSERT OR IGNORE INTO user_vocabulary (
+            ease_factor, interval_days, repetitions,
+            next_review_at, last_reviewed_at, times_correct, times_incorrect,
+            mastery_level,
+            stability, difficulty, elapsed_days, scheduled_days, learning_steps,
+            reps, lapses, fsrs_state, due, last_review,
+            updated_at, id, vocabulary_id, needs_sync
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+          [...values, item.id, item.vocabulary_id]
+        );
+      }
       written++;
     }
   });
@@ -249,5 +265,5 @@ async function downloadUserVocabulary(
 export async function restoreUserProgressIfEmpty(userId: string): Promise<number> {
   const [row] = await runQuery<{ count: number }>('SELECT COUNT(*) as count FROM user_vocabulary');
   if ((row?.count ?? 0) > 0) return 0;
-  return downloadUserVocabulary(userId, { onlyMissing: true });
+  return downloadUserVocabulary(userId);
 }

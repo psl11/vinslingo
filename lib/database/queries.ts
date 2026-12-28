@@ -137,15 +137,6 @@ export async function getUserVocabulary(vocabularyId: string): Promise<UserVocab
   );
 }
 
-export async function createUserVocabulary(vocabularyId: string): Promise<string> {
-  const id = generateUUID();
-  await runStatement(
-    `INSERT INTO user_vocabulary (id, vocabulary_id, needs_sync) VALUES (?, ?, 1)`,
-    [id, vocabularyId]
-  );
-  return id;
-}
-
 export async function updateUserVocabularyAfterReview(
   vocabularyId: string,
   data: {
@@ -164,8 +155,10 @@ export async function updateUserVocabularyAfterReview(
   // funcionando hasta el paso 6. Ver docs/fsrs-migration.md.
   if (!userVocab) {
     const id = generateUUID();
+    // OR REPLACE: si entre la lectura y este insert la descarga ha creado la fila
+    // (hay una por palabra), manda el repaso recién hecho en vez de dar error.
     await runStatement(
-      `INSERT INTO user_vocabulary (
+      `INSERT OR REPLACE INTO user_vocabulary (
         id, vocabulary_id,
         stability, difficulty, elapsed_days, scheduled_days, learning_steps,
         reps, lapses, fsrs_state, due, last_review,

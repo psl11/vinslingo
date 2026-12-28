@@ -4,6 +4,7 @@ import { getStudyStats, StudyStats, addToSyncQueue } from '../database/queries';
 import * as Network from 'expo-network';
 import { computeStreakUpdate, calculateMasteryLevel } from './progressLogic';
 import { useUserStore } from '../../stores/useUserStore';
+import { resolveServerStreak } from './lastStudyService';
 import { fetchAllPages } from '../utils/fetchAllPages';
 import type { PersistedFsrsState } from '../srs/fsrs';
 
@@ -314,7 +315,7 @@ async function getUserProgressFromSupabase(): Promise<UserProgress | null> {
     wordsStudied: totalWords,
     wordsLearning,
     wordsMastered,
-    currentStreak: profile?.current_streak || 0,
+    currentStreak: await resolveServerStreak(user.id, profile?.current_streak || 0),
     longestStreak: profile?.longest_streak || 0,
     accuracy,
     todayXp: 0,

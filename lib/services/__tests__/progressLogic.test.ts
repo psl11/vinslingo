@@ -167,3 +167,30 @@ describe('localDateString / localYesterdayString', () => {
     expect(localYesterdayString(new Date(2026, 2, 30, 0, 30))).toBe('2026-03-29');
   });
 });
+
+describe('fusión del progreso y racha visible', () => {
+  const { remoteProgressWins, latestDateString, visibleStreak } = require('../progressLogic');
+  const at = (last_review: number | null, last_reviewed_at: number | null = null) => ({ last_review, last_reviewed_at });
+
+  it('manda el repaso más reciente; en empate, el servidor', () => {
+    expect(remoteProgressWins(at(100), at(200))).toBe(true);
+    expect(remoteProgressWins(at(200), at(100))).toBe(false);
+    expect(remoteProgressWins(at(100), at(100))).toBe(true);
+    expect(remoteProgressWins(at(null, 50), at(null))).toBe(false);
+    expect(remoteProgressWins(at(null), at(null))).toBe(true);
+  });
+
+  it('latestDateString ignora los vacíos', () => {
+    expect(latestDateString(null, null)).toBeNull();
+    expect(latestDateString('2026-12-27', null)).toBe('2026-12-27');
+    expect(latestDateString('2025-12-31', '2026-01-01')).toBe('2026-01-01');
+  });
+
+  it('la racha se ve si estudió hoy o ayer, y 0 si la perdió', () => {
+    const now = new Date(2026, 11, 28, 9);
+    expect(visibleStreak(5, '2026-12-28', now)).toBe(5);
+    expect(visibleStreak(5, '2026-12-27', now)).toBe(5);
+    expect(visibleStreak(5, '2026-12-26', now)).toBe(0);
+    expect(visibleStreak(5, null, now)).toBe(0);
+  });
+});

@@ -8,6 +8,7 @@ import { OPEN_CLOZE_EXERCISES } from './openClozeSeed';
 import { OFFICIAL_CAMBRIDGE_EXERCISES } from './officialCambridgeSeed';
 import { PHRASAL_VERB_PARTICLES } from './phrasalVerbParticleSeed';
 import { createQueue } from '../utils/queue';
+import { dedupeUserVocabulary } from './dedupeUserVocabulary';
 
 let db: SQLite.SQLiteDatabase | null = null;
 let dbReady: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -232,6 +233,16 @@ async function runMigrations(): Promise<void> {
     await db.execAsync('CREATE INDEX IF NOT EXISTS idx_user_vocab_due ON user_vocabulary(due)');
   } catch (error) {
     console.log('FSRS migration check:', error);
+  }
+
+  // Una fila de progreso por palabra (va después de añadir las columnas FSRS, que
+  // usa para decidir cuál conservar). Si falla, la app sigue y lo reintenta en el
+  // próximo arranque: nada depende de que el índice exista.
+  try {
+    const removed = await dedupeUserVocabulary(db);
+    if (removed > 0) console.log(`✅ Progreso duplicado fusionado: ${removed} filas`);
+  } catch (error) {
+    console.log('user_vocabulary dedupe:', error);
   }
 
   // Migrate gap_fill_exercises: add base_word and context_sentence columns

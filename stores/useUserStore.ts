@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { localDateString, localYesterdayString } from '../lib/services/progressLogic';
+import {
+  latestDateString,
+  localDateString,
+  localYesterdayString,
+  visibleStreak,
+} from '../lib/services/progressLogic';
 
 interface UserProfile {
   id: string;
@@ -28,6 +33,9 @@ interface UserState {
   todayMinutes: number;
   todayCardsStudied: number;
   lastStudyDate: string | null;
+  // Último día estudiado según el servidor (cualquier dispositivo). Aparte de
+  // lastStudyDate, que también decide cuándo se reinician las cifras de hoy.
+  remoteLastStudyDate: string | null;
   
   // Acciones
   setProfile: (profile: UserProfile) => void;
@@ -40,6 +48,7 @@ interface UserState {
   addCardsStudied: (count: number) => void;
   checkAndUpdateStreak: () => void;
   resetIfNewDay: () => void;
+  setRemoteLastStudyDate: (date: string | null) => void;
   
   // Getters
   getCurrentLevel: () => { level: number; title: string; progress: number };
@@ -71,6 +80,7 @@ export const useUserStore = create<UserState>()(
       todayMinutes: 0,
       todayCardsStudied: 0,
       lastStudyDate: null,
+      remoteLastStudyDate: null,
 
       setProfile: (profile) => {
         set({ profile, isAuthenticated: true, isLoading: false });
@@ -91,8 +101,11 @@ export const useUserStore = create<UserState>()(
           todayXp: 0,
           todayMinutes: 0,
           todayCardsStudied: 0,
+          remoteLastStudyDate: null,
         });
       },
+
+      setRemoteLastStudyDate: (date) => set({ remoteLastStudyDate: date }),
 
       addXp: (amount) => {
         const today = getTodayDateString();
@@ -139,18 +152,17 @@ export const useUserStore = create<UserState>()(
         
         if (state.lastStudyDate === today) return;
         
-        const yesterdayStr = localYesterdayString();
-        
         const updates: Partial<UserState> = {
           todayXp: 0,
           todayMinutes: 0,
           todayCardsStudied: 0,
         };
         
-        if (state.profile && state.lastStudyDate !== yesterdayStr) {
+        if (state.profile) {
+          const lastStudy = latestDateString(state.lastStudyDate, state.remoteLastStudyDate);
           updates.profile = {
             ...state.profile,
-            currentStreak: 0,
+            currentStreak: visibleStreak(state.profile.currentStreak, lastStudy),
           };
         }
         
@@ -163,12 +175,13 @@ export const useUserStore = create<UserState>()(
         
         const today = getTodayDateString();
         const yesterdayStr = localYesterdayString();
+        const lastStudy = latestDateString(state.lastStudyDate, state.remoteLastStudyDate);
         
         let newStreak = state.profile.currentStreak;
         
-        if (state.lastStudyDate === today) {
+        if (lastStudy === today) {
           // Ya estudió hoy, no cambiar streak
-        } else if (state.lastStudyDate === yesterdayStr) {
+        } else if (lastStudy === yesterdayStr) {
           // Estudió ayer, incrementar streak
           newStreak = state.profile.currentStreak + 1;
         } else {
