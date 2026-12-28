@@ -7,6 +7,7 @@ import { ERROR_CORRECTION_EXERCISES } from './errorCorrectionSeed';
 import { OPEN_CLOZE_EXERCISES } from './openClozeSeed';
 import { OFFICIAL_CAMBRIDGE_EXERCISES } from './officialCambridgeSeed';
 import { PHRASAL_VERB_PARTICLES } from './phrasalVerbParticleSeed';
+import { createQueue } from '../utils/queue';
 
 let db: SQLite.SQLiteDatabase | null = null;
 let dbReady: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -370,12 +371,19 @@ export async function setSyncMetadata(key: string, value: string): Promise<void>
   );
 }
 
-// Helper para transacciones
-export async function withTransaction(
+// Helper para transacciones. Van en fila: la conexión es una sola y SQLite no
+// admite dos a la vez. Si se solaparan (p. ej. sync de vocabulario y restaurar
+// progreso al arrancar), el BEGIN de la segunda fallaría y su ROLLBACK desharía
+// la primera. Por eso NO se puede llamar a withTransaction dentro de otra.
+const transactionQueue = createQueue();
+
+export function withTransaction(
   callback: (db: SQLite.SQLiteDatabase) => Promise<void>
 ): Promise<void> {
-  const database = await getDatabase();
-  await database.withTransactionAsync(async () => {
-    await callback(database);
+  return transactionQueue(async () => {
+    const database = await getDatabase();
+    await database.withTransactionAsync(async () => {
+      await callback(database);
+    });
   });
 }

@@ -329,6 +329,9 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: spacing.xxl,
     justifyContent: 'center',
+    width: '100%',
+    maxWidth: layout.studyMaxWidth,
+    alignSelf: 'center',
   },
   backButton: {
     position: 'absolute',

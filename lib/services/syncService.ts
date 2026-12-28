@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { runQuery, runStatement, withTransaction } from '../database/client';
 import { getPendingSyncItems } from '../database/queries';
+import { fetchAllPages } from '../utils/fetchAllPages';
 
 export interface SyncResult {
   uploaded: number;
@@ -87,75 +88,7 @@ export async function syncUserProgress(): Promise<SyncResult> {
     }
 
     // 2. Download user progress from Supabase
-    // Fetch user's vocabulary progress. OJO: al ser INSERT OR REPLACE, hay que
-    // escribir TODAS las columnas de estado (incluidas las FSRS) o el replace
-    // las machacaría con sus defaults y se perdería la programación local.
-    // Paginado: PostgREST devuelve como mucho 1000 filas por petición, así que
-    // sin esto un usuario con más de 1000 palabras repasadas perdería el resto
-    // al restaurar en un dispositivo nuevo. Orden estable por id para paginar.
-    const PAGE_SIZE = 1000;
-    const userVocab: any[] = [];
-    let error: unknown = null;
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data: page, error: pageError } = await supabase
-        .from('user_vocabulary')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('id', { ascending: true })
-        .range(from, from + PAGE_SIZE - 1);
-      if (pageError) {
-        error = pageError;
-        break;
-      }
-      if (!page || page.length === 0) break;
-      userVocab.push(...page);
-      if (page.length < PAGE_SIZE) break;
-    }
-
-    if (!error && userVocab && userVocab.length > 0) {
-      const toMs = (v: string | null | undefined) => (v ? new Date(v).getTime() : null);
-      // Una sola transacción para todo el progreso descargado: escribir fila a
-      // fila con runStatement suelto es un round-trip al worker por fila (lento
-      // en la PWA cuando el usuario tiene cientos de palabras repasadas).
-      await withTransaction(async (db) => {
-        for (const item of userVocab) {
-          await db.runAsync(
-            `INSERT OR REPLACE INTO user_vocabulary (
-              id, vocabulary_id, ease_factor, interval_days, repetitions,
-              next_review_at, last_reviewed_at, times_correct, times_incorrect,
-              mastery_level,
-              stability, difficulty, elapsed_days, scheduled_days, learning_steps,
-              reps, lapses, fsrs_state, due, last_review,
-              updated_at, needs_sync
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-            [
-              item.id,
-              item.vocabulary_id,
-              item.ease_factor ?? 2.5,
-              item.interval_days ?? 0,
-              item.repetitions ?? 0,
-              toMs(item.next_review_at),
-              toMs(item.last_reviewed_at),
-              item.times_correct ?? 0,
-              item.times_incorrect ?? 0,
-              item.mastery_level ?? 0,
-              item.stability ?? 0,
-              item.difficulty ?? 0,
-              item.elapsed_days ?? 0,
-              item.scheduled_days ?? 0,
-              item.learning_steps ?? 0,
-              item.reps ?? 0,
-              item.lapses ?? 0,
-              item.fsrs_state ?? 0,
-              toMs(item.due),
-              toMs(item.last_review),
-              Date.now(),
-            ]
-          );
-        }
-      });
-      result.downloaded += userVocab.length;
-    }
+    result.downloaded += await downloadUserVocabulary(user.id);
 
     // Update last sync time
     await runStatement(
@@ -224,4 +157,97 @@ async function syncQueuedVocabularyProgress(
       });
     if (error) throw error;
   }
+}
+
+/**
+ * Baja todo el progreso del usuario y lo escribe en SQLite. Devuelve las filas
+ * escritas. OJO: al ser INSERT OR REPLACE, hay que escribir TODAS las columnas de
+ * estado (incluidas las FSRS) o el replace las machacaría con sus defaults y se
+ * perdería la programación local.
+ *
+ * `onlyMissing`: no toca las palabras que ya tengan progreso en el dispositivo.
+ */
+async function downloadUserVocabulary(
+  userId: string,
+  { onlyMissing = false }: { onlyMissing?: boolean } = {}
+): Promise<number> {
+  // Primero se baja todo y luego se escribe: si falla la red no queda a medias.
+  const userVocab = await fetchAllPages<any>((from, to) =>
+    supabase
+      .from('user_vocabulary')
+      .select('*')
+      .eq('user_id', userId)
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
+  if (userVocab.length === 0) return 0;
+
+  const toMs = (v: string | null | undefined) => (v ? new Date(v).getTime() : null);
+  let written = 0;
+  // Una sola transacción para todo el progreso descargado: escribir fila a
+  // fila con runStatement suelto es un round-trip al worker por fila (lento
+  // en la PWA cuando el usuario tiene cientos de palabras repasadas).
+  await withTransaction(async (db) => {
+    const existing = new Set<string>();
+    if (onlyMissing) {
+      const local = await db.getAllAsync<{ vocabulary_id: string }>(
+        'SELECT vocabulary_id FROM user_vocabulary'
+      );
+      local.forEach((r) => existing.add(r.vocabulary_id));
+    }
+    for (const item of userVocab) {
+      if (existing.has(item.vocabulary_id)) continue;
+      await db.runAsync(
+        `INSERT OR REPLACE INTO user_vocabulary (
+          id, vocabulary_id, ease_factor, interval_days, repetitions,
+          next_review_at, last_reviewed_at, times_correct, times_incorrect,
+          mastery_level,
+          stability, difficulty, elapsed_days, scheduled_days, learning_steps,
+          reps, lapses, fsrs_state, due, last_review,
+          updated_at, needs_sync
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        [
+          item.id,
+          item.vocabulary_id,
+          item.ease_factor ?? 2.5,
+          item.interval_days ?? 0,
+          item.repetitions ?? 0,
+          toMs(item.next_review_at),
+          toMs(item.last_reviewed_at),
+          item.times_correct ?? 0,
+          item.times_incorrect ?? 0,
+          item.mastery_level ?? 0,
+          item.stability ?? 0,
+          item.difficulty ?? 0,
+          item.elapsed_days ?? 0,
+          item.scheduled_days ?? 0,
+          item.learning_steps ?? 0,
+          item.reps ?? 0,
+          item.lapses ?? 0,
+          item.fsrs_state ?? 0,
+          toMs(item.due),
+          toMs(item.last_review),
+          Date.now(),
+        ]
+      );
+      written++;
+    }
+  });
+  return written;
+}
+
+/**
+ * Dispositivo nuevo (o app reinstalada): recupera el progreso del servidor.
+ *
+ * syncUserProgress solo se lanza si hay cambios pendientes de subir, así que un
+ * dispositivo recién estrenado nunca bajaba nada: Repasar salía a 0 y, al
+ * estudiar, las fichas empezaban de cero y pisaban en Supabase su programación.
+ *
+ * Solo actúa si NO hay progreso local, así que no puede machacar nada; y si el
+ * usuario se pone a estudiar durante la descarga, se respeta lo que haya hecho.
+ */
+export async function restoreUserProgressIfEmpty(userId: string): Promise<number> {
+  const [row] = await runQuery<{ count: number }>('SELECT COUNT(*) as count FROM user_vocabulary');
+  if ((row?.count ?? 0) > 0) return 0;
+  return downloadUserVocabulary(userId, { onlyMissing: true });
 }
