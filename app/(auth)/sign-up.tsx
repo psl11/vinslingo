@@ -76,7 +76,7 @@ export default function SignUpScreen() {
               <TextInput
                 style={[styles.input, webInputReset]}
                 placeholder="¿Cómo te llamamos?"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textTertiary}
                 autoCapitalize="words"
                 value={displayName}
                 onChangeText={setDisplayName}
@@ -88,8 +88,9 @@ export default function SignUpScreen() {
               <TextInput
                 style={[styles.input, webInputReset]}
                 placeholder="tu@email.com"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textTertiary}
                 keyboardType="email-address"
+                autoComplete="email"
                 autoCapitalize="none"
                 autoCorrect={false}
                 value={email}
@@ -102,8 +103,9 @@ export default function SignUpScreen() {
               <TextInput
                 style={[styles.input, webInputReset]}
                 placeholder="Mínimo 6 caracteres"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textTertiary}
                 secureTextEntry
+                autoComplete="new-password"
                 value={password}
                 onChangeText={setPassword}
               />
@@ -114,8 +116,9 @@ export default function SignUpScreen() {
               <TextInput
                 style={[styles.input, webInputReset]}
                 placeholder="Repite tu contraseña"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.textTertiary}
                 secureTextEntry
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
               />
@@ -127,13 +130,13 @@ export default function SignUpScreen() {
               </View>
             ) : null}
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.button, isLoading && styles.buttonDisabled]}
               onPress={handleSignUp}
               disabled={isLoading}
             >
               {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
                 <Text style={styles.buttonText}>Crear Cuenta</Text>
               )}

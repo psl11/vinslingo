@@ -2,6 +2,8 @@ import { supabase } from '../supabase';
 import { runQuery, withTransaction, getSyncMetadata, setSyncMetadata } from '../database/client';
 import { VocabularyItem } from '../database/queries';
 import { extractParticle } from '../vocabulary/particleHints';
+import type { StudyFsrsFields } from '../srs/fsrs';
+import { endOfToday } from './progressLogic';
 
 export interface SupabaseVocabulary {
   id: string;
@@ -187,18 +189,6 @@ export async function getLocalVocabularyCount(): Promise<number> {
   return result[0]?.count ?? 0;
 }
 
-export async function getVocabularyByFrequencyRange(
-  start: number,
-  end: number
-): Promise<VocabularyItem[]> {
-  return runQuery<VocabularyItem>(
-    `SELECT * FROM vocabulary 
-     WHERE frequency_rank >= ? AND frequency_rank <= ?
-     ORDER BY frequency_rank`,
-    [start, end]
-  );
-}
-
 export async function getVocabularyForLesson(
   category: string,
   limit: number = 20,
@@ -248,13 +238,29 @@ export async function getVocabularyByParticle(
   return all.filter((v) => extractParticle(v.word) === particle).slice(0, limit);
 }
 
+/**
+ * Añade a las fichas su estado FSRS actual, para que los botones enseñen los
+ * intervalos reales. Las nunca estudiadas se quedan como están (nuevas).
+ */
+export async function attachProgressState<T extends { id: string }>(
+  cards: T[]
+): Promise<(T & StudyFsrsFields)[]> {
+  if (cards.length === 0) return [];
+  const rows = await runQuery<StudyFsrsFields & { vocabulary_id: string }>(
+    `SELECT vocabulary_id, stability, difficulty, elapsed_days, scheduled_days,
+       learning_steps, reps, lapses, fsrs_state AS state, due, last_review
+     FROM user_vocabulary WHERE vocabulary_id IN (${cards.map(() => '?').join(', ')})`,
+    cards.map((c) => c.id)
+  );
+  const byId = new Map(rows.map(({ vocabulary_id, ...state }) => [vocabulary_id, state]));
+  return cards.map((c) => ({ ...c, ...byId.get(c.id) }));
+}
+
 export async function getDueVocabulary(
   limit: number = 20, 
   cefrLevels?: string[],
   categories?: string[]
 ): Promise<VocabularyItem[]> {
-  const now = Date.now();
-  
   // Hidrata las tarjetas con el estado FSRS (fsrs_state se aliasa como `state`,
   // que es como lo espera StudyFsrsFields en lib/srs/fsrs.ts).
   // COALESCE(due, next_review_at): las filas de la era SM-2 (soft-reset) tienen
@@ -267,7 +273,7 @@ export async function getDueVocabulary(
      FROM vocabulary v
      INNER JOIN user_vocabulary uv ON v.id = uv.vocabulary_id
      WHERE COALESCE(uv.due, uv.next_review_at) <= ?`;
-  const params: any[] = [now];
+  const params: any[] = [endOfToday()];
 
   if (cefrLevels && cefrLevels.length > 0) {
     const placeholders = cefrLevels.map(() => '?').join(', ');

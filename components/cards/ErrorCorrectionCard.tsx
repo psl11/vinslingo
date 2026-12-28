@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { PressableScale } from '../ui/PressableScale';
+import { CardShell } from './CardShell';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
@@ -59,120 +60,102 @@ export function ErrorCorrectionCard({
   };
 
   return (
-    <View style={styles.container}>
-      <View style={[
-        styles.card,
-        submitted && isCorrect && styles.cardCorrect,
-        submitted && !isCorrect && styles.cardWrong,
-      ]}>
-        {cefrLevel && (
-          <View style={styles.cefrBadge}>
-            <Text style={styles.cefrBadgeText}>{cefrLevel}</Text>
-          </View>
-        )}
+    <CardShell
+      cefrLevel={cefrLevel}
+      tone={submitted ? (isCorrect ? 'correct' : 'wrong') : undefined}
+      footer={
+        submitted && (
+          <PressableScale style={styles.continueButton} onPress={() => onResult(isCorrect)}>
+            <Text style={styles.continueButtonText}>Continuar</Text>
+          </PressableScale>
+        )
+      }
+    >
 
-        {/* Instruction */}
-        <Text style={styles.instruction}>Encuentra y corrige el error:</Text>
+      {/* Instruction */}
+      <Text style={styles.instruction}>Encuentra y corrige el error:</Text>
 
-        {/* Sentence with highlighted error */}
-        <View style={styles.sentenceContainer}>
-          <Text style={styles.sentenceText}>
-            {beforeError}
-            <Text style={[
-              styles.errorHighlight,
-              submitted && styles.errorStrikethrough,
-            ]}>
-              {errorText}
-            </Text>
-            {afterError}
+      {/* Sentence with highlighted error */}
+      <View style={styles.sentenceContainer}>
+        <Text style={styles.sentenceText}>
+          {beforeError}
+          <Text style={[
+            styles.errorHighlight,
+            submitted && styles.errorStrikethrough,
+          ]}>
+            {errorText}
           </Text>
-        </View>
-
-        {/* Show correction target */}
-        <View style={styles.questionBox}>
-          <Text style={styles.questionLabel}>
-            ¿Qué debería decir en lugar de{' '}
-            <Text style={styles.errorInQuestion}>"{errorPhrase}"</Text>?
-          </Text>
-        </View>
-
-        {!submitted ? (
-          <>
-            {/* Options */}
-            {options && options.length > 0 && (
-              <View style={styles.optionsGrid}>
-                {options.map((option) => (
-                  <PressableScale
-                    key={option}
-                    style={[styles.optionButton, selected === option && styles.optionSelected]}
-                    onPress={() => handleSelect(option)}
-                  >
-                    <Text style={[styles.optionText, selected === option && styles.optionTextSelected]}>
-                      {option}
-                    </Text>
-                  </PressableScale>
-                ))}
-              </View>
-            )}
-
-            <PressableScale
-              style={[styles.submitButton, !selected && styles.submitButtonDisabled]}
-              onPress={handleSubmit}
-              disabled={!selected}
-            >
-              <Text style={styles.submitButtonText}>Comprobar</Text>
-            </PressableScale>
-          </>
-        ) : (
-          <>
-            <View style={styles.resultRow}>
-              <Text style={styles.resultEmoji}>{isCorrect ? '✅' : '❌'}</Text>
-              <Text style={[styles.resultLabel, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
-                {isCorrect ? '¡Correcto!' : 'Incorrecto'}
-              </Text>
-            </View>
-
-            {/* Show corrected sentence */}
-            <View style={styles.correctedBox}>
-              <Text style={styles.correctedLabel}>Frase correcta:</Text>
-              <Text style={styles.correctedText}>{correctedSentence}</Text>
-            </View>
-
-            {answerEs && (
-              <View style={styles.translationRow}>
-                <Text style={styles.translationValue}>{answerEs}</Text>
-              </View>
-            )}
-
-            <View style={styles.explanationBox}>
-              <Text style={styles.explanationText}>{explanation}</Text>
-              <Text style={styles.explanationEs}>{explanationEs}</Text>
-            </View>
-
-            <PressableScale style={styles.continueButton} onPress={() => onResult(isCorrect)}>
-              <Text style={styles.continueButtonText}>Continuar</Text>
-            </PressableScale>
-          </>
-        )}
+          {afterError}
+        </Text>
       </View>
-    </View>
+
+      {/* Show correction target */}
+      <View style={styles.questionBox}>
+        <Text style={styles.questionLabel}>
+          ¿Qué debería decir en lugar de{' '}
+          <Text style={styles.errorInQuestion}>"{errorPhrase}"</Text>?
+        </Text>
+      </View>
+
+      {!submitted ? (
+        <>
+          {/* Options */}
+          {options && options.length > 0 && (
+            <View style={styles.optionsGrid}>
+              {options.map((option) => (
+                <PressableScale
+                  key={option}
+                  style={[styles.optionButton, selected === option && styles.optionSelected]}
+                  onPress={() => handleSelect(option)}
+                >
+                  <Text style={[styles.optionText, selected === option && styles.optionTextSelected]}>
+                    {option}
+                  </Text>
+                </PressableScale>
+              ))}
+            </View>
+          )}
+
+          <PressableScale
+            style={[styles.submitButton, !selected && styles.submitButtonDisabled]}
+            onPress={handleSubmit}
+            disabled={!selected}
+          >
+            <Text style={styles.submitButtonText}>Comprobar</Text>
+          </PressableScale>
+        </>
+      ) : (
+        <>
+          <View style={styles.resultRow}>
+            <Text style={styles.resultEmoji}>{isCorrect ? '✅' : '❌'}</Text>
+            <Text style={[styles.resultLabel, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
+              {isCorrect ? '¡Correcto!' : 'Incorrecto'}
+            </Text>
+          </View>
+
+          {/* Show corrected sentence */}
+          <View style={styles.correctedBox}>
+            <Text style={styles.correctedLabel}>Frase correcta:</Text>
+            <Text style={styles.correctedText}>{correctedSentence}</Text>
+          </View>
+
+          {answerEs && (
+            <View style={styles.translationRow}>
+              <Text style={styles.translationValue}>{answerEs}</Text>
+            </View>
+          )}
+
+          <View style={styles.explanationBox}>
+            <Text style={styles.explanationText}>{explanation}</Text>
+            <Text style={styles.explanationEs}>{explanationEs}</Text>
+          </View>
+        </>
+      )}
+    </CardShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', flex: 0.85, alignSelf: 'center' },
-  card: {
-    width: '100%', height: '100%', borderRadius: radius.lg, padding: spacing.xxl,
-    justifyContent: 'center', alignItems: 'center', backgroundColor: colors.card,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 5,
-  },
-  cardCorrect: { backgroundColor: colors.successSurface },
-  cardWrong: { backgroundColor: colors.dangerSurfaceSoft },
-  cefrBadge: {
-    position: 'absolute', top: spacing.lg, right: spacing.lg,
-    backgroundColor: colors.primarySurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm,
-  },
-  cefrBadgeText: { fontSize: fontSize.xs, fontWeight: fontWeight.bold, color: colors.primary },
   instruction: {
     fontSize: fontSize.base, fontWeight: fontWeight.semibold, color: colors.danger, textTransform: 'uppercase',
     letterSpacing: 0.5, marginBottom: spacing.lg,

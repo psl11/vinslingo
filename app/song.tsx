@@ -12,6 +12,7 @@ import { highlightRange } from '../lib/utils/highlight';
 import { openSpotifySearch } from '../lib/utils/spotify';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { goBack } from '../lib/utils/navigation';
 
 // Modo por canción (ver docs/song-expressions.md). Orden deliberado de la
 // pantalla: primero QUÉ tiene de interesante la canción (las notas: trivia y
@@ -113,7 +114,7 @@ export default function SongScreen() {
         {/* Identidad de la canción: título, artista y Spotify juntos (el botón
             pertenece aquí, no perdido al final del scroll). */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.backBtn} hitSlop={12}>
             <Text style={styles.backBtnText}>← Volver</Text>
           </Pressable>
           <View style={styles.titleRow}>
@@ -121,7 +122,7 @@ export default function SongScreen() {
               <Text style={styles.title}>{title ?? 'Canción'}</Text>
               {artist ? <Text style={styles.artist}>{artist}</Text> : null}
             </View>
-            <PressableScale style={styles.spotifyBtn} onPress={() => openSpotifySearch(title, artist)}>
+            <PressableScale accessibilityLabel="Escuchar en Spotify" style={styles.spotifyBtn} onPress={() => openSpotifySearch(title, artist)}>
               <Text style={styles.spotifyBtnText}>▶</Text>
             </PressableScale>
           </View>

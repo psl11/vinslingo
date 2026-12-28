@@ -1,15 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, SafeAreaView } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { GapFillCard } from '../../components/cards/GapFillCard';
 import { WordFormationCard } from '../../components/cards/WordFormationCard';
 import { KeyWordTransformCard } from '../../components/cards/KeyWordTransformCard';
 import { ErrorCorrectionCard } from '../../components/cards/ErrorCorrectionCard';
 import { getGapFillExercises, getGapFillMistakes, updateGapFillProgress, GapFillExercise } from '../../lib/database/queries';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { useUserStore } from '../../stores/useUserStore';
+import { recordStudySession } from '../../lib/services/studyService';
 import { colors, radius, spacing, fontSize, fontWeight, layout } from '../../constants/theme';
 import { ProgressBar } from '../../components/ui/ProgressBar';
+import { goBack } from '../../lib/utils/navigation';
 
 type GapFillMode = 'choose' | 'type' | null;
 
@@ -47,10 +48,8 @@ const CATEGORY_CONFIG: Record<string, { emoji: string; title: string; subtitle: 
 };
 
 export default function GapFillScreen() {
-  const router = useRouter();
   const { category, limit, source, reviewMistakes } = useLocalSearchParams<{ category?: string; limit?: string; source?: string; reviewMistakes?: string }>();
   const { selectedCEFRLevels } = useSettingsStore();
-  const { addXp, addCardsStudied, checkAndUpdateStreak } = useUserStore();
 
   const [mode, setMode] = useState<GapFillMode>(null);
   const [exercises, setExercises] = useState<GapFillExercise[]>([]);
@@ -73,6 +72,7 @@ export default function GapFillScreen() {
         ? await getGapFillMistakes(cardLimit)
         : await getGapFillExercises(categoryId, cardLimit, selectedCEFRLevels, sourceFilter);
       setExercises(data);
+      startedAt.current = Date.now();
     } catch (error) {
       console.error('Error loading gap-fill exercises:', error);
     } finally {
@@ -89,22 +89,38 @@ export default function GapFillScreen() {
     }
   }, [mode, config.hasModeSelect, loadExercises, isMistakesMode]);
 
+  // Contabiliza la sesión, una sola vez: al completarla o al salir antes por
+  // cualquier vía. Antes el XP solo se sumaba en el dispositivo y desaparecía al
+  // abrir el Perfil.
+  const answered = useRef<boolean[]>([]);
+  const startedAt = useRef(Date.now());
+  const recorded = useRef(false);
+  const recordSession = () => {
+    if (recorded.current) return;
+    recorded.current = true;
+    const correct = answered.current.filter(Boolean).length;
+    recordStudySession({
+      type: 'practice',
+      studied: answered.current.length,
+      correct,
+      answers: answered.current.length,
+      xp: correct * 10,
+      startedAt: startedAt.current,
+    });
+  };
+  useEffect(() => recordSession, []);
+
   const handleResult = async (isCorrect: boolean) => {
     const exercise = exercises[currentIndex];
     if (!exercise) return;
 
     await updateGapFillProgress(exercise.id, isCorrect);
-    setResults(prev => [...prev, isCorrect]);
-
-    // Update streak BEFORE addXp (which sets lastStudyDate = today)
-    checkAndUpdateStreak();
-    if (isCorrect) {
-      addXp(10);
-    }
-    addCardsStudied(1);
+    answered.current = [...answered.current, isCorrect];
+    setResults(answered.current);
 
     const nextIndex = currentIndex + 1;
     if (nextIndex >= exercises.length) {
+      recordSession();
       setShowSummary(true);
     } else {
       setCurrentIndex(nextIndex);
@@ -117,7 +133,7 @@ export default function GapFillScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.modeSelectContainer}>
-          <Pressable style={styles.backButton} onPress={() => router.back()} hitSlop={12}>
+          <Pressable accessibilityRole="button" style={styles.backButton} onPress={goBack} hitSlop={12}>
             <Text style={styles.backButtonText}>← Volver</Text>
           </Pressable>
 
@@ -126,7 +142,7 @@ export default function GapFillScreen() {
           <Text style={styles.modeDescription}>{config.description}</Text>
 
           <View style={styles.modeCards}>
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={styles.modeCard}
               onPress={() => setMode('choose')}
             >
@@ -137,7 +153,7 @@ export default function GapFillScreen() {
               </Text>
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.modeCard, styles.modeCardTyping]}
               onPress={() => setMode('type')}
             >
@@ -158,7 +174,7 @@ export default function GapFillScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#4F46E5" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Cargando ejercicios...</Text>
         </View>
       </SafeAreaView>
@@ -176,7 +192,7 @@ export default function GapFillScreen() {
               ? '¡No tienes errores pendientes! Sigue practicando.'
               : 'No hay ejercicios disponibles para esta categoría.'}
           </Text>
-          <Pressable style={styles.backButtonLarge} onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" style={styles.backButtonLarge} onPress={goBack}>
             <Text style={styles.backButtonLargeText}>Volver</Text>
           </Pressable>
         </View>
@@ -204,9 +220,9 @@ export default function GapFillScreen() {
             <View style={[styles.summaryBarFill, { width: `${percentage}%` }]} />
           </View>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.summaryButton}
-            onPress={() => router.back()}
+            onPress={goBack}
           >
             <Text style={styles.summaryButtonText}>Finalizar</Text>
           </Pressable>
@@ -296,7 +312,7 @@ export default function GapFillScreen() {
       <View style={styles.studyContainer}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} hitSlop={12}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Salir de los ejercicios">
             <Text style={styles.closeButton}>✕</Text>
           </Pressable>
           <View style={styles.progressWrapper}>

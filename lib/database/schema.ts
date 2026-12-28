@@ -170,6 +170,7 @@ export const LOCAL_SCHEMA = `
     times_correct INTEGER DEFAULT 0,
     times_incorrect INTEGER DEFAULT 0,
     last_attempted_at INTEGER,
+    last_correct INTEGER, -- último intento: 1 acierto, 0 fallo
     FOREIGN KEY (exercise_id) REFERENCES gap_fill_exercises(id)
   );
 

@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
@@ -67,8 +66,10 @@ export default function SignInScreen() {
             <TextInput
               style={[styles.input, webInputReset]}
               placeholder="tu@email.com"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               keyboardType="email-address"
+              autoComplete="email"
+              accessibilityLabel="Email"
               autoCapitalize="none"
               autoCorrect={false}
               value={email}
@@ -81,8 +82,12 @@ export default function SignInScreen() {
             <TextInput
               style={[styles.input, webInputReset]}
               placeholder="••••••••"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               secureTextEntry
+              autoComplete="current-password"
+              accessibilityLabel="Contraseña"
+              returnKeyType="go"
+              onSubmitEditing={handleSignIn}
               value={password}
               onChangeText={setPassword}
             />
@@ -94,13 +99,13 @@ export default function SignInScreen() {
             </View>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.button, isLoading && styles.buttonDisabled]}
             onPress={handleSignIn}
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={styles.buttonText}>Iniciar Sesión</Text>
             )}
@@ -113,7 +118,7 @@ export default function SignInScreen() {
                 <Text style={styles.dividerText}>o</Text>
                 <View style={styles.dividerLine} />
               </View>
-              <Pressable style={styles.googleButton} onPress={handleGoogle} disabled={isLoading}>
+              <Pressable accessibilityRole="button" style={styles.googleButton} onPress={handleGoogle} disabled={isLoading}>
                 <Text style={styles.googleG}>G</Text>
                 <Text style={styles.googleButtonText}>Continuar con Google</Text>
               </Pressable>

@@ -8,11 +8,12 @@ import {
   SafeAreaView,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { PressableScale } from '../components/ui/PressableScale';
 import { VocabResultCard, VocabResultItem } from '../components/vocabulary/VocabResultCard';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { goBack } from '../lib/utils/navigation';
 
 // Etiquetas legibles de las categorías (mismas que en el resto de la app). El
 // chip "Todas" se añade aparte; los demás se pintan solo si hay guardadas de esa
@@ -37,7 +38,6 @@ interface CategoryChip {
 
 export default function SavedWordsScreen() {
   const { screenColumn } = useResponsiveLayout();
-  const router = useRouter();
   const [words, setWords] = useState<VocabResultItem[]>([]);
   const [categories, setCategories] = useState<CategoryChip[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null); // null = todas
@@ -103,7 +103,7 @@ export default function SavedWordsScreen() {
       expanded={expandedId === item.id}
       onToggle={() => setExpandedId((prev) => (prev === item.id ? null : item.id))}
       headerBadge={
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={(e) => {
             (e as any)?.stopPropagation?.();
             handleUnsave(item.id);
@@ -126,7 +126,7 @@ export default function SavedWordsScreen() {
       <View style={screenColumn}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.backBtn} hitSlop={12}>
             <Text style={styles.backBtnText}>← Volver</Text>
           </Pressable>
           <Text style={styles.title}>📌 Palabras guardadas</Text>
@@ -185,7 +185,7 @@ export default function SavedWordsScreen() {
         {/* Listado */}
         {isLoading ? (
           <View style={styles.centered}>
-            <ActivityIndicator size="large" color="#4F46E5" />
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
         ) : words.length > 0 ? (
           <FlatList

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { useRouter } from 'expo-router';
@@ -157,7 +157,7 @@ export default function LearnScreen() {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4F46E5" />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>Cargando categorías...</Text>
       </View>
     );
@@ -174,7 +174,8 @@ export default function LearnScreen() {
             </Text>
           </View>
           <PressableScale 
-            onPress={() => router.push('/search')} 
+            onPress={() => router.push('/search')}
+            accessibilityLabel="Buscar vocabulario"
             style={styles.searchButton}
           >
             <Text style={styles.searchButtonText}>🔍</Text>
@@ -193,6 +194,8 @@ export default function LearnScreen() {
                 styles.cardCountChip,
                 cardsPerRound === count && styles.cardCountChipSelected,
               ]}
+              selected={cardsPerRound === count}
+              accessibilityLabel={`${count} tarjetas por ronda`}
               onPress={() => setCardsPerRound(count)}
             >
               <Text style={[
@@ -335,6 +338,7 @@ export default function LearnScreen() {
                 styles.sourceFilterChip,
                 sourceFilter === f.key && styles.sourceFilterChipSelected,
               ]}
+              selected={sourceFilter === f.key}
               onPress={() => setSourceFilter(f.key)}
             >
               <Text style={[

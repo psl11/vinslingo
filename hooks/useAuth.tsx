@@ -60,9 +60,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .eq('id', userId)
         .single();
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error loading profile:', error);
-      }
+      // Sin red o con el servidor caído, supabase-js no lanza: devuelve `error`. Hay
+      // que conservar el último perfil conocido; antes se seguía como si el usuario
+      // no tuviera perfil y se machacaba con uno a cero (nivel 1, 0 XP).
+      // PGRST116 = de verdad no hay fila: usuario nuevo.
+      if (error && error.code !== 'PGRST116') throw error;
 
       if (data) {
         const serverStreak = data.current_streak || 0;

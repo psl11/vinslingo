@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { PressableScale } from '../ui/PressableScale';
 import { parseInline, stripInline } from '../../lib/utils/inlineMarkdown';
 import { loadArtistScripts } from '../../lib/data/scriptChunks';

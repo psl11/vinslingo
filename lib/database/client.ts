@@ -263,6 +263,10 @@ async function runMigrations(): Promise<void> {
     if (!gfColNames.includes('answer_es')) {
       await db.execAsync('ALTER TABLE gap_fill_exercises ADD COLUMN answer_es TEXT');
     }
+    const ugCols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(user_gap_fill)');
+    if (!ugCols.some((c) => c.name === 'last_correct')) {
+      await db.execAsync('ALTER TABLE user_gap_fill ADD COLUMN last_correct INTEGER');
+    }
   } catch (error) {
     console.log('Gap-fill migration check:', error);
   }
@@ -272,7 +276,7 @@ async function runMigrations(): Promise<void> {
 // *Seed.ts para que los dispositivos ya instalados re-siembren los ejercicios.
 // (Con el mecanismo anterior de INSERT OR IGNORE + check de recuento, las
 // correcciones de contenido nunca llegaban a instalaciones existentes.)
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 
 async function seedGapFillExercises(): Promise<void> {
   if (!db) return;

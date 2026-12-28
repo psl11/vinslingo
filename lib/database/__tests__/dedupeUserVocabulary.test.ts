@@ -1,13 +1,8 @@
 import { dedupeUserVocabulary, type MigrationDb } from '../dedupeUserVocabulary';
-import { LOCAL_SCHEMA } from '../schema';
-
-// SQLite de verdad (el que trae Node), con el esquema real de la app.
-const { DatabaseSync } = (process as any).getBuiltinModule('node:sqlite');
+import { createTestDb } from '../../testUtils/sqlite';
 
 function open() {
-  const raw = new DatabaseSync(':memory:');
-  raw.exec('PRAGMA foreign_keys = OFF');
-  raw.exec(LOCAL_SCHEMA);
+  const { raw } = createTestDb();
   const db: MigrationDb = {
     execAsync: async (sql) => raw.exec(sql),
     getFirstAsync: async (sql) => raw.prepare(sql).get() ?? null,

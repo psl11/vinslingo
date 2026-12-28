@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { PressableScale } from '../ui/PressableScale';
+import { CardShell } from './CardShell';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { colors, radius, spacing, fontSize, fontWeight, webInputReset } from '../../constants/theme';
@@ -60,141 +61,123 @@ export function WordFormationCard({
   const after = parts[1] || '';
 
   return (
-    <View style={styles.container}>
-      <View style={[
-        styles.card,
-        submitted && isCorrect && styles.cardCorrect,
-        submitted && !isCorrect && styles.cardWrong,
-      ]}>
-        {cefrLevel && (
-          <View style={styles.cefrBadge}>
-            <Text style={styles.cefrBadgeText}>{cefrLevel}</Text>
-          </View>
-        )}
+    <CardShell
+      cefrLevel={cefrLevel}
+      tone={submitted ? (isCorrect ? 'correct' : 'wrong') : undefined}
+      footer={
+        submitted && (
+          <PressableScale style={styles.continueButton} onPress={() => onResult(isCorrect)}>
+            <Text style={styles.continueButtonText}>Continuar</Text>
+          </PressableScale>
+        )
+      }
+    >
 
-        {/* Base word pill */}
-        <View style={styles.baseWordPill}>
-          <Text style={styles.baseWordLabel}>Palabra base</Text>
-          <Text style={styles.baseWordText}>{baseWord}</Text>
-        </View>
-
-        {/* Sentence with gap */}
-        <View style={styles.sentenceContainer}>
-          <Text style={styles.sentenceText}>
-            {before}
-            <Text style={[
-              styles.gapText,
-              submitted && isCorrect && styles.gapCorrect,
-              submitted && !isCorrect && styles.gapWrong,
-            ]}>
-              {submitted ? userAnswer || '___' : '___'}
-            </Text>
-            {after}
-          </Text>
-        </View>
-
-        {!submitted ? (
-          <>
-            {isMultipleChoice ? (
-              <View style={styles.optionsGrid}>
-                {options.map((option) => (
-                  <PressableScale
-                    key={option}
-                    style={[styles.optionButton, selected === option && styles.optionSelected]}
-                    onPress={() => setSelected(option)}
-                  >
-                    <Text style={[styles.optionText, selected === option && styles.optionTextSelected]}>
-                      {option}
-                    </Text>
-                  </PressableScale>
-                ))}
-              </View>
-            ) : (
-              <TextInput
-                ref={inputRef}
-                style={[styles.input, webInputReset]}
-                placeholder="Escribe la palabra transformada..."
-                placeholderTextColor="#9CA3AF"
-                value={typedInput}
-                onChangeText={setTypedInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="done"
-                onSubmitEditing={handleSubmit}
-                autoFocus
-              />
-            )}
-
-            <PressableScale
-              style={[
-                styles.submitButton,
-                ((isMultipleChoice && !selected) || (!isMultipleChoice && typedInput.trim().length === 0))
-                  && styles.submitButtonDisabled,
-              ]}
-              onPress={handleSubmit}
-              disabled={(isMultipleChoice && !selected) || (!isMultipleChoice && typedInput.trim().length === 0)}
-            >
-              <Text style={styles.submitButtonText}>Comprobar</Text>
-            </PressableScale>
-          </>
-        ) : (
-          <>
-            <View style={styles.resultRow}>
-              <Text style={styles.resultEmoji}>{isCorrect ? '✅' : '❌'}</Text>
-              <Text style={[styles.resultLabel, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
-                {isCorrect ? '¡Correcto!' : 'Incorrecto'}
-              </Text>
-            </View>
-
-            {!isCorrect && (
-              <Text style={styles.correctAnswer}>
-                Respuesta correcta: <Text style={styles.correctAnswerBold}>{answer}</Text>
-              </Text>
-            )}
-
-            <View style={styles.transformRow}>
-              <Text style={styles.transformFrom}>{baseWord}</Text>
-              <Text style={styles.transformArrow}>→</Text>
-              <Text style={styles.transformTo}>{answer}</Text>
-            </View>
-
-            {answerEs && (
-              <View style={styles.translationRow}>
-                <Text style={styles.translationLabel}>{answer}</Text>
-                <Text style={styles.translationArrow}> = </Text>
-                <Text style={styles.translationValue}>{answerEs}</Text>
-              </View>
-            )}
-
-            <View style={styles.explanationBox}>
-              <Text style={styles.explanationText}>{explanation}</Text>
-              <Text style={styles.explanationEs}>{explanationEs}</Text>
-            </View>
-
-            <PressableScale style={styles.continueButton} onPress={() => onResult(isCorrect)}>
-              <Text style={styles.continueButtonText}>Continuar</Text>
-            </PressableScale>
-          </>
-        )}
+      {/* Base word pill */}
+      <View style={styles.baseWordPill}>
+        <Text style={styles.baseWordLabel}>Palabra base</Text>
+        <Text style={styles.baseWordText}>{baseWord}</Text>
       </View>
-    </View>
+
+      {/* Sentence with gap */}
+      <View style={styles.sentenceContainer}>
+        <Text style={styles.sentenceText}>
+          {before}
+          <Text style={[
+            styles.gapText,
+            submitted && isCorrect && styles.gapCorrect,
+            submitted && !isCorrect && styles.gapWrong,
+          ]}>
+            {submitted ? userAnswer || '___' : '___'}
+          </Text>
+          {after}
+        </Text>
+      </View>
+
+      {!submitted ? (
+        <>
+          {isMultipleChoice ? (
+            <View style={styles.optionsGrid}>
+              {options.map((option) => (
+                <PressableScale
+                  key={option}
+                  style={[styles.optionButton, selected === option && styles.optionSelected]}
+                  onPress={() => setSelected(option)}
+                >
+                  <Text style={[styles.optionText, selected === option && styles.optionTextSelected]}>
+                    {option}
+                  </Text>
+                </PressableScale>
+              ))}
+            </View>
+          ) : (
+            <TextInput
+              ref={inputRef}
+              style={[styles.input, webInputReset]}
+              placeholder="Escribe la palabra transformada..."
+              placeholderTextColor={colors.textTertiary}
+              value={typedInput}
+              onChangeText={setTypedInput}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit}
+              autoFocus
+            />
+          )}
+
+          <PressableScale
+            style={[
+              styles.submitButton,
+              ((isMultipleChoice && !selected) || (!isMultipleChoice && typedInput.trim().length === 0))
+                && styles.submitButtonDisabled,
+            ]}
+            onPress={handleSubmit}
+            disabled={(isMultipleChoice && !selected) || (!isMultipleChoice && typedInput.trim().length === 0)}
+          >
+            <Text style={styles.submitButtonText}>Comprobar</Text>
+          </PressableScale>
+        </>
+      ) : (
+        <>
+          <View style={styles.resultRow}>
+            <Text style={styles.resultEmoji}>{isCorrect ? '✅' : '❌'}</Text>
+            <Text style={[styles.resultLabel, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
+              {isCorrect ? '¡Correcto!' : 'Incorrecto'}
+            </Text>
+          </View>
+
+          {!isCorrect && (
+            <Text style={styles.correctAnswer}>
+              Respuesta correcta: <Text style={styles.correctAnswerBold}>{answer}</Text>
+            </Text>
+          )}
+
+          <View style={styles.transformRow}>
+            <Text style={styles.transformFrom}>{baseWord}</Text>
+            <Text style={styles.transformArrow}>→</Text>
+            <Text style={styles.transformTo}>{answer}</Text>
+          </View>
+
+          {answerEs && (
+            <View style={styles.translationRow}>
+              <Text style={styles.translationLabel}>{answer}</Text>
+              <Text style={styles.translationArrow}> = </Text>
+              <Text style={styles.translationValue}>{answerEs}</Text>
+            </View>
+          )}
+
+          <View style={styles.explanationBox}>
+            <Text style={styles.explanationText}>{explanation}</Text>
+            <Text style={styles.explanationEs}>{explanationEs}</Text>
+          </View>
+        </>
+      )}
+    </CardShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', flex: 0.85, alignSelf: 'center' },
-  card: {
-    width: '100%', height: '100%', borderRadius: radius.lg, padding: spacing.xxl,
-    justifyContent: 'center', alignItems: 'center', backgroundColor: colors.card,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 5,
-  },
-  cardCorrect: { backgroundColor: colors.successSurface },
-  cardWrong: { backgroundColor: colors.dangerSurfaceSoft },
-  cefrBadge: {
-    position: 'absolute', top: spacing.lg, right: spacing.lg,
-    backgroundColor: colors.primarySurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm,
-  },
-  cefrBadgeText: { fontSize: fontSize.xs, fontWeight: fontWeight.bold, color: colors.primary },
   baseWordPill: {
     backgroundColor: colors.warningSurface, borderRadius: radius.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
     alignItems: 'center', marginBottom: spacing.xl,

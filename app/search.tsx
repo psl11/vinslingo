@@ -10,14 +10,13 @@ import {
   ActivityIndicator,
   Keyboard,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 import { VocabResultCard, VocabResultItem } from '../components/vocabulary/VocabResultCard';
 import { colors, radius, spacing, fontSize, fontWeight, webInputReset } from '../constants/theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { goBack } from '../lib/utils/navigation';
 
 export default function SearchScreen() {
   const { screenColumn } = useResponsiveLayout();
-  const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<VocabResultItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -98,7 +97,7 @@ export default function SearchScreen() {
       <View style={screenColumn}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.backBtn} hitSlop={12}>
             <Text style={styles.backBtnText}>← Volver</Text>
           </Pressable>
           <Text style={styles.title}>Buscar Vocabulario</Text>
@@ -120,7 +119,7 @@ export default function SearchScreen() {
             onSubmitEditing={() => Keyboard.dismiss()}
           />
           {query.length > 0 && (
-            <Pressable onPress={() => handleSearch('')} style={styles.clearBtn} hitSlop={12}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={() => handleSearch('')} style={styles.clearBtn} hitSlop={12}>
               <Text style={styles.clearBtnText}>✕</Text>
             </Pressable>
           )}
@@ -136,7 +135,7 @@ export default function SearchScreen() {
         {/* Results */}
         {isLoading ? (
           <View style={styles.centered}>
-            <ActivityIndicator size="large" color="#4F46E5" />
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
         ) : displayData.length > 0 ? (
           <FlatList

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import { PressableScale } from '../ui/PressableScale';
+import { CardShell } from './CardShell';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { colors, radius, spacing, fontSize, fontWeight, webInputReset } from '../../constants/theme';
@@ -55,126 +56,108 @@ export function KeyWordTransformCard({
   const after = parts[1] || '';
 
   return (
-    <View style={styles.container}>
-      <View style={[
-        styles.card,
-        submitted && isCorrect && styles.cardCorrect,
-        submitted && !isCorrect && styles.cardWrong,
-      ]}>
-        {cefrLevel && (
-          <View style={styles.cefrBadge}>
-            <Text style={styles.cefrBadgeText}>{cefrLevel}</Text>
-          </View>
-        )}
+    <CardShell
+      cefrLevel={cefrLevel}
+      tone={submitted ? (isCorrect ? 'correct' : 'wrong') : undefined}
+      footer={
+        submitted && (
+          <PressableScale style={styles.continueButton} onPress={() => onResult(isCorrect)}>
+            <Text style={styles.continueButtonText}>Continuar</Text>
+          </PressableScale>
+        )
+      }
+    >
 
-        {/* Original sentence */}
-        <View style={styles.originalBox}>
-          <Text style={styles.originalLabel}>Frase original</Text>
-          <Text style={styles.originalText}>{originalSentence}</Text>
-        </View>
+      {/* Original sentence */}
+      <View style={styles.originalBox}>
+        <Text style={styles.originalLabel}>Frase original</Text>
+        <Text style={styles.originalText}>{originalSentence}</Text>
+      </View>
 
-        {/* Keyword pill */}
-        <View style={styles.keywordPill}>
-          <Text style={styles.keywordLabel}>Palabra clave</Text>
-          <Text style={styles.keywordText}>{keyword}</Text>
-        </View>
+      {/* Keyword pill */}
+      <View style={styles.keywordPill}>
+        <Text style={styles.keywordLabel}>Palabra clave</Text>
+        <Text style={styles.keywordText}>{keyword}</Text>
+      </View>
 
-        {/* Target sentence with gap */}
-        <View style={styles.sentenceContainer}>
-          <Text style={styles.sentenceText}>
-            {before}
-            <Text style={[
-              styles.gapText,
-              submitted && isCorrect && styles.gapCorrect,
-              submitted && !isCorrect && styles.gapWrong,
-            ]}>
-              {submitted ? typedInput.trim() || '___' : '___'}
-            </Text>
-            {after}
+      {/* Target sentence with gap */}
+      <View style={styles.sentenceContainer}>
+        <Text style={styles.sentenceText}>
+          {before}
+          <Text style={[
+            styles.gapText,
+            submitted && isCorrect && styles.gapCorrect,
+            submitted && !isCorrect && styles.gapWrong,
+          ]}>
+            {submitted ? typedInput.trim() || '___' : '___'}
           </Text>
-        </View>
+          {after}
+        </Text>
+      </View>
 
-        {!submitted ? (
-          <>
-            <TextInput
-              ref={inputRef}
-              style={[styles.input, webInputReset]}
-              placeholder="Completa la transformación..."
-              placeholderTextColor="#9CA3AF"
-              value={typedInput}
-              onChangeText={setTypedInput}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={handleSubmit}
-              autoFocus
-            />
+      {!submitted ? (
+        <>
+          <TextInput
+            ref={inputRef}
+            style={[styles.input, webInputReset]}
+            placeholder="Completa la transformación..."
+            placeholderTextColor={colors.textTertiary}
+            value={typedInput}
+            onChangeText={setTypedInput}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={handleSubmit}
+            autoFocus
+          />
 
-            <PressableScale
-              style={[styles.submitButton, typedInput.trim().length === 0 && styles.submitButtonDisabled]}
-              onPress={handleSubmit}
-              disabled={typedInput.trim().length === 0}
-            >
-              <Text style={styles.submitButtonText}>Comprobar</Text>
-            </PressableScale>
-          </>
-        ) : (
-          <>
-            <View style={styles.resultRow}>
-              <Text style={styles.resultEmoji}>{isCorrect ? '✅' : '❌'}</Text>
-              <Text style={[styles.resultLabel, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
-                {isCorrect ? '¡Correcto!' : 'Incorrecto'}
+          <PressableScale
+            style={[styles.submitButton, typedInput.trim().length === 0 && styles.submitButtonDisabled]}
+            onPress={handleSubmit}
+            disabled={typedInput.trim().length === 0}
+          >
+            <Text style={styles.submitButtonText}>Comprobar</Text>
+          </PressableScale>
+        </>
+      ) : (
+        <>
+          <View style={styles.resultRow}>
+            <Text style={styles.resultEmoji}>{isCorrect ? '✅' : '❌'}</Text>
+            <Text style={[styles.resultLabel, isCorrect ? styles.resultCorrect : styles.resultWrong]}>
+              {isCorrect ? '¡Correcto!' : 'Incorrecto'}
+            </Text>
+          </View>
+
+          {!isCorrect && (
+            <View style={styles.correctAnswerBox}>
+              <Text style={styles.correctAnswerLabel}>Respuesta correcta:</Text>
+              <Text style={styles.fullSentence}>
+                {before}
+                <Text style={styles.correctAnswerBold}>{answer}</Text>
+                {after}
               </Text>
             </View>
+          )}
 
-            {!isCorrect && (
-              <View style={styles.correctAnswerBox}>
-                <Text style={styles.correctAnswerLabel}>Respuesta correcta:</Text>
-                <Text style={styles.fullSentence}>
-                  {before}
-                  <Text style={styles.correctAnswerBold}>{answer}</Text>
-                  {after}
-                </Text>
-              </View>
-            )}
-
-            {answerEs && (
-              <View style={styles.translationRow}>
-                <Text style={styles.translationLabel}>{answer}</Text>
-                <Text style={styles.translationArrow}> = </Text>
-                <Text style={styles.translationValue}>{answerEs}</Text>
-              </View>
-            )}
-
-            <View style={styles.explanationBox}>
-              <Text style={styles.explanationText}>{explanation}</Text>
-              <Text style={styles.explanationEs}>{explanationEs}</Text>
+          {answerEs && (
+            <View style={styles.translationRow}>
+              <Text style={styles.translationLabel}>{answer}</Text>
+              <Text style={styles.translationArrow}> = </Text>
+              <Text style={styles.translationValue}>{answerEs}</Text>
             </View>
+          )}
 
-            <PressableScale style={styles.continueButton} onPress={() => onResult(isCorrect)}>
-              <Text style={styles.continueButtonText}>Continuar</Text>
-            </PressableScale>
-          </>
-        )}
-      </View>
-    </View>
+          <View style={styles.explanationBox}>
+            <Text style={styles.explanationText}>{explanation}</Text>
+            <Text style={styles.explanationEs}>{explanationEs}</Text>
+          </View>
+        </>
+      )}
+    </CardShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { width: '100%', flex: 0.85, alignSelf: 'center' },
-  card: {
-    width: '100%', height: '100%', borderRadius: radius.lg, padding: spacing.xxl,
-    justifyContent: 'center', alignItems: 'center', backgroundColor: colors.card,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 5,
-  },
-  cardCorrect: { backgroundColor: colors.successSurface },
-  cardWrong: { backgroundColor: colors.dangerSurfaceSoft },
-  cefrBadge: {
-    position: 'absolute', top: spacing.lg, right: spacing.lg,
-    backgroundColor: colors.primarySurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm,
-  },
-  cefrBadgeText: { fontSize: fontSize.xs, fontWeight: fontWeight.bold, color: colors.primary },
   originalBox: {
     backgroundColor: colors.surfaceSubtle, borderRadius: radius.md, padding: spacing.lg, marginBottom: spacing.lg, width: '100%',
   },

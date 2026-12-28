@@ -6,13 +6,16 @@ import * as Network from 'expo-network';
 import { getDatabase } from '../lib/database/client';
 import { syncVocabularyFromSupabase, getLocalVocabularyCount } from '../lib/services/vocabularyService';
 import { syncMusicFromSupabase } from '../lib/services/musicService';
-import { syncUserProgress, restoreUserProgressIfEmpty } from '../lib/services/syncService';
-import { getPendingSyncItems } from '../lib/database/queries';
+import { syncPendingChanges, restoreUserProgressIfEmpty } from '../lib/services/syncService';
 import { AuthProvider, useAuth } from '../hooks/useAuth';
 import { hasAuthenticatedBefore } from '../lib/auth/offlineSession';
 import { useSyncStore } from '../stores/useSyncStore';
 import { colors, spacing, fontSize, fontWeight } from '../constants/theme';
 import { SyncStatusBanner } from '../components/ui/SyncStatusBanner';
+import { ErrorScreen } from '../components/ui/ErrorScreen';
+
+// expo-router la usa para cualquier error de pintado de la app.
+export { ErrorScreen as ErrorBoundary };
 
 export default function RootLayout() {
   return (
@@ -85,11 +88,6 @@ function RootLayoutNav() {
             try {
               await syncVocabularyFromSupabase();
               await syncMusicFromSupabase();
-              const pendingItems = await getPendingSyncItems();
-              if (pendingItems.length > 0) {
-                await syncUserProgress();
-                console.log(`📤 Synced ${pendingItems.length} pending offline changes`);
-              }
             } catch (err) {
               console.error('Background sync error:', err);
             }
@@ -121,13 +119,7 @@ function RootLayoutNav() {
           const isConnected = !!(networkState.isConnected && networkState.isInternetReachable);
           setOnlineStatus(isConnected);
           
-          if (isConnected) {
-            const pendingItems = await getPendingSyncItems();
-            if (pendingItems.length > 0) {
-              console.log(`📤 App foregrounded with ${pendingItems.length} pending changes, syncing...`);
-              await syncUserProgress();
-            }
-          }
+          if (isConnected) await syncPendingChanges();
         } catch (error) {
           console.error('Foreground sync error:', error);
         }
@@ -138,9 +130,9 @@ function RootLayoutNav() {
     return () => subscription.remove();
   }, []);
 
-  // Dispositivo nuevo: recuperar el progreso del servidor. En segundo plano (nunca
-  // bloquea el estudio) y tras la inicialización, que ya ha bajado el vocabulario.
-  // Si falla se reintenta en el próximo arranque o al recuperar la conexión.
+  // Al arrancar y cada vez que vuelve la red: recuperar el progreso si el
+  // dispositivo es nuevo y subir lo que se estudió sin conexión. En segundo plano
+  // (nunca bloquea el estudio); si falla, se reintenta en la siguiente ocasión.
   const userId = user?.id;
   useEffect(() => {
     if (!userId || isInitializing || !isOnline) return;
@@ -148,7 +140,9 @@ function RootLayoutNav() {
       .then((n) => {
         if (n > 0) console.log(`📥 Progreso restaurado: ${n} palabras`);
       })
-      .catch((err) => console.log('No se pudo restaurar el progreso:', err));
+      .catch((err) => console.log('No se pudo restaurar el progreso:', err))
+      .then(() => syncPendingChanges())
+      .catch((err) => console.log('No se pudo subir lo pendiente:', err));
   }, [userId, isInitializing, isOnline]);
 
   // En web (PWA), reflejar los cambios de conexión en vivo (eventos online/offline

@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useUserStore } from '../../stores/useUserStore';
@@ -41,7 +41,7 @@ export default function HomeScreen() {
           <Text style={styles.streakEmoji}>🔥</Text>
           <View>
             <Text style={styles.streakNumber}>{streak}</Text>
-            <Text style={styles.streakLabel}>días de racha</Text>
+            <Text style={styles.streakLabel}>{streak === 1 ? 'día' : 'días'} de racha</Text>
           </View>
         </View>
       </Card>

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { View, Text, Pressable, StyleSheet, Linking, Platform, LayoutChangeEvent, Animated, Easing } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, LayoutChangeEvent, Animated, Easing, ScrollView } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useSyncStore } from '../../stores/useSyncStore';
@@ -61,6 +61,9 @@ function HighlightedLine({ line, highlight }: { line: string; highlight?: string
   );
 }
 
+// Por debajo de esta escala la letra deja de leerse cómodamente.
+const MIN_CONTENT_SCALE = 0.85;
+
 export function FlashCard({
   word,
   translation,
@@ -109,14 +112,14 @@ export function FlashCard({
   );
   const showBottomExamples = !isMultiSense && (!!example || !!example2);
 
-  // Escalado del reverso: si el contenido (traducción + ejemplos + canción)
-  // no cabe en el alto disponible, encogemos todo el bloque de forma
-  // proporcional en vez de mostrar scroll dentro de la ficha. Medimos el alto
-  // disponible y el alto natural del contenido (onLayout devuelve el tamaño de
-  // layout SIN transform, así que la medida es estable y no oscila).
+  // Reverso denso (phrasal con varias acepciones, ejemplos y canción): si falta poco
+  // para que quepa, se encoge un poco; si falta más, se deja a tamaño normal y se
+  // hace scroll. Antes se encogía hasta la mitad: letra de 6-7pt y, con todo, el
+  // primer significado quedaba cortado.
+  // onLayout da el tamaño SIN la escala, así que la medida es estable y no oscila.
   const [contentScale, setContentScale] = useState(1);
-  // Mantenemos el contenido invisible (pero medible) hasta la 1ª medición para
-  // evitar un frame a escala 1 antes de encoger (flicker en fichas densas).
+  const [needsScroll, setNeedsScroll] = useState(false);
+  // Invisible (pero medible) hasta la 1ª medición, para que no se vea encoger.
   const [measured, setMeasured] = useState(false);
   const availHeight = useRef(0);
   const contentHeight = useRef(0);
@@ -124,8 +127,10 @@ export function FlashCard({
     const avail = availHeight.current;
     const content = contentHeight.current;
     if (avail <= 0 || content <= 0) return;
-    // Sin ampliar (máx 1) y con un suelo razonable para que nunca quede ilegible.
-    const next = content <= avail ? 1 : Math.max(0.55, avail / content);
+    const fit = Math.min(1, avail / content);
+    const scroll = fit < MIN_CONTENT_SCALE;
+    const next = scroll ? 1 : fit;
+    setNeedsScroll(scroll);
     setContentScale((prev) => (Math.abs(prev - next) > 0.005 ? next : prev));
     setMeasured(true);
   };
@@ -189,9 +194,10 @@ export function FlashCard({
   // Altavoz reutilizable para oír una frase/verso (TTS). stopPropagation para no
   // voltear la tarjeta al tocarlo (mismo patrón que el botón de Spotify).
   const Speak = ({ text }: { text: string }) => (
-    <Pressable
+    <Pressable accessibilityRole="button"
       onPress={(e) => { (e as any)?.stopPropagation?.(); playWord(text); }}
       hitSlop={8}
+      accessibilityLabel="Escuchar frase"
       style={styles.speakerBtn}
     >
       <Text style={styles.speakerIcon}>🔊</Text>
@@ -279,7 +285,7 @@ export function FlashCard({
                   <Text style={styles.cefrBadgeText}>{cefrLevel.toUpperCase()}</Text>
                 </View>
               )}
-              <Pressable onPress={handlePlayAudio} style={styles.audioButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Escuchar pronunciación" onPress={handlePlayAudio} style={styles.audioButton}>
                 <Text style={styles.audioIcon}>🔊</Text>
               </Pressable>
             </View>
@@ -306,7 +312,7 @@ export function FlashCard({
               {/* Chincheta: guarda la palabra en tu listado personal. Grisada =
                   sin guardar; sólida sobre fondo ámbar = guardada. */}
               {vocabularyId && (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   onPress={handleToggleSave}
                   hitSlop={10}
                   style={[styles.pinButton, isSaved && styles.pinButtonActive]}
@@ -322,7 +328,12 @@ export function FlashCard({
           {/* La pronunciación (IPA + respelling) va solo en el anverso; en el
               reverso se omite para que la ficha respire. */}
           <Text style={styles.backWord} numberOfLines={2}>{word}</Text>
-          <View style={styles.backContent} onLayout={onAvailLayout}>
+          <ScrollView
+            style={styles.backContent}
+            contentContainerStyle={styles.backContentInner}
+            scrollEnabled={needsScroll}
+            onLayout={onAvailLayout}
+          >
             <View
               style={[styles.backInner, { transform: [{ scale: contentScale }], opacity: measured ? 1 : 0 }]}
               onLayout={onContentLayout}
@@ -392,7 +403,7 @@ export function FlashCard({
                       — {anchorCredit(songTitle, songArtist, anchorYear)}
                     </Text>
                     {isSongAnchor && isOnline && (
-                      <Pressable onPress={(e) => openSpotify(e, songTitle, songArtist)} style={styles.spotifyButton}>
+                      <Pressable accessibilityRole="button" onPress={(e) => openSpotify(e, songTitle, songArtist)} style={styles.spotifyButton}>
                         <Text style={styles.spotifyButtonText}>▶  Escuchar en Spotify</Text>
                       </Pressable>
                     )}
@@ -417,14 +428,15 @@ export function FlashCard({
                     </Text>
                   )}
                   {(musicSong || musicArtist) && isOnline && (
-                    <Pressable onPress={(e) => openSpotify(e, musicSong, musicArtist)} style={styles.spotifyButton}>
+                    <Pressable accessibilityRole="button" onPress={(e) => openSpotify(e, musicSong, musicArtist)} style={styles.spotifyButton}>
                       <Text style={styles.spotifyButtonText}>▶  Escuchar en Spotify</Text>
                     </Pressable>
                   )}
                 </View>
               )}
             </View>
-          </View>
+          </ScrollView>
+          {needsScroll && <Text style={styles.scrollHint}>Desliza para ver más ↓</Text>}
         </View>
       )}
       </Animated.View>
@@ -555,13 +567,22 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     marginTop: spacing.sm,
+  },
+  backContentInner: {
+    flexGrow: 1,
     justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
   },
   backInner: {
     width: '100%',
     alignItems: 'center',
+    // Encoger hacia arriba: así el bloque ocupa justo el hueco disponible.
+    transformOrigin: 'top',
+  },
+  scrollHint: {
+    fontSize: fontSize.xs,
+    color: colors.textTertiary,
+    marginTop: spacing.xs,
+    marginBottom: -spacing.sm,
   },
   exampleContainer: {
     marginTop: spacing.xl,

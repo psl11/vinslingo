@@ -2,15 +2,35 @@ import { supabase } from '../supabase';
 import { runQuery, runStatement, withTransaction } from '../database/client';
 import { getPendingSyncItems } from '../database/queries';
 import { fetchAllPages } from '../utils/fetchAllPages';
+import { syncPendingReviewLogs, updateStreak } from './progressService';
 import { remoteProgressWins, type ReviewDates } from './progressLogic';
 
-export interface SyncResult {
+interface SyncResult {
   uploaded: number;
   downloaded: number;
   errors: string[];
 }
 
-export async function syncUserProgress(): Promise<SyncResult> {
+let inFlight: Promise<void> | null = null;
+
+/**
+ * Sube lo pendiente (repasos, sesiones y XP hechos sin conexión). Se llama al
+ * arrancar, al volver a primer plano y al recuperar la red, que pueden coincidir:
+ * si ya hay una subida en marcha se devuelve esa misma, porque dos a la vez
+ * enviarían dos veces los mismos aciertos y el mismo XP.
+ */
+export function syncPendingChanges(): Promise<void> {
+  inFlight ??= (async () => {
+    await syncPendingReviewLogs();
+    const pending = await getPendingSyncItems();
+    if (pending.length > 0) await syncUserProgress();
+  })().finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+
+async function syncUserProgress(): Promise<SyncResult> {
   const result: SyncResult = {
     uploaded: 0,
     downloaded: 0,
@@ -26,7 +46,8 @@ export async function syncUserProgress(): Promise<SyncResult> {
 
     // 1. Upload local changes to Supabase
     const pendingItems = await getPendingSyncItems();
-    
+    let sessionsUploaded = false;
+
     for (const item of pendingItems) {
       try {
         const payload = item.payload ? JSON.parse(item.payload) : {};
@@ -40,6 +61,7 @@ export async function syncUserProgress(): Promise<SyncResult> {
             .from('study_sessions')
             .insert({ ...payload, user_id: user.id });
           if (error) throw error;
+          sessionsUploaded = true;
         } else if (item.table_name === 'profiles' && payload.xp_delta) {
           // Handle queued XP updates: RPC atómico con fallback leer-luego-escribir
           // (ver supabase/migrations/001_increment_xp.sql)
@@ -78,7 +100,12 @@ export async function syncUserProgress(): Promise<SyncResult> {
         
         result.uploaded++;
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unknown error';
+        // 23503 = la palabra ya no existe en el servidor. Reintentar no lo arregla.
+        if ((err as { code?: string })?.code === '23503') {
+          await runStatement('DELETE FROM sync_queue WHERE id = ?', [item.id]);
+          continue;
+        }
+        const message = (err as { message?: string })?.message ?? 'Unknown error';
         result.errors.push(`Failed to sync ${item.table_name}: ${message}`);
         // Increment retry count
         await runStatement(
@@ -87,6 +114,14 @@ export async function syncUserProgress(): Promise<SyncResult> {
         );
       }
     }
+
+    // Lo ya subido no se vuelve a leer: se borra pasado un mes.
+    await runStatement('DELETE FROM sync_queue WHERE synced_at < ?', [
+      Date.now() - 30 * 24 * 60 * 60 * 1000,
+    ]);
+
+    // Los días estudiados sin conexión cuentan para la racha al subirse.
+    if (sessionsUploaded) await updateStreak();
 
     // 2. Download user progress from Supabase
     result.downloaded += await downloadUserVocabulary(user.id);
@@ -255,7 +290,7 @@ async function downloadUserVocabulary(userId: string): Promise<number> {
 /**
  * Dispositivo nuevo (o app reinstalada): recupera el progreso del servidor.
  *
- * syncUserProgress solo se lanza si hay cambios pendientes de subir, así que un
+ * la descarga normal solo se lanza si hay cambios pendientes de subir, así que un
  * dispositivo recién estrenado nunca bajaba nada: Repasar salía a 0 y, al
  * estudiar, las fichas empezaban de cero y pisaban en Supabase su programación.
  *

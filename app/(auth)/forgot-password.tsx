@@ -9,12 +9,11 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter, Link } from 'expo-router';
+import { Link } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 import { colors, radius, spacing, fontSize, fontWeight, webInputReset } from '../../constants/theme';
 
 export default function ForgotPasswordScreen() {
-  const router = useRouter();
   const { resetPassword } = useAuth();
   
   const [email, setEmail] = useState('');
@@ -84,8 +83,9 @@ export default function ForgotPasswordScreen() {
             <TextInput
               style={[styles.input, webInputReset]}
               placeholder="tu@email.com"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               keyboardType="email-address"
+              autoComplete="email"
               autoCapitalize="none"
               autoCorrect={false}
               value={email}
@@ -99,13 +99,13 @@ export default function ForgotPasswordScreen() {
             </View>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.button, isLoading && styles.buttonDisabled]}
             onPress={handleResetPassword}
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={styles.buttonText}>Enviar Enlace</Text>
             )}

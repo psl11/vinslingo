@@ -69,6 +69,19 @@ function getTodayDateString(): string {
   return localDateString();
 }
 
+// Cifras de hoy sobre las que sumar. En un día nuevo empiezan TODAS de cero a la
+// vez: si cada acción reiniciara solo la suya, la primera marcaría el día como
+// empezado y las otras sumarían sobre lo de ayer.
+function todayTotals(
+  state: Pick<UserState, 'todayXp' | 'todayMinutes' | 'todayCardsStudied' | 'lastStudyDate'>
+) {
+  const today = getTodayDateString();
+  const { todayXp, todayMinutes, todayCardsStudied, lastStudyDate } = state;
+  return lastStudyDate === today
+    ? { todayXp, todayMinutes, todayCardsStudied, lastStudyDate }
+    : { todayXp: 0, todayMinutes: 0, todayCardsStudied: 0, lastStudyDate: today };
+}
+
 export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
@@ -107,44 +120,29 @@ export const useUserStore = create<UserState>()(
 
       setRemoteLastStudyDate: (date) => set({ remoteLastStudyDate: date }),
 
-      addXp: (amount) => {
-        const today = getTodayDateString();
-        const state = get();
-        
-        // Reset si es un nuevo día
-        const isNewDay = state.lastStudyDate !== today;
-        
-        set({
-          todayXp: isNewDay ? amount : state.todayXp + amount,
-          lastStudyDate: today,
-          profile: state.profile ? {
-            ...state.profile,
-            totalXp: state.profile.totalXp + amount,
-          } : null,
-        });
-      },
+      addXp: (amount) =>
+        set((state) => {
+          const today = todayTotals(state);
+          return {
+            ...today,
+            todayXp: today.todayXp + amount,
+            profile: state.profile
+              ? { ...state.profile, totalXp: state.profile.totalXp + amount }
+              : null,
+          };
+        }),
 
-      addStudyTime: (minutes) => {
-        const today = getTodayDateString();
-        const state = get();
-        const isNewDay = state.lastStudyDate !== today;
-        
-        set({
-          todayMinutes: isNewDay ? minutes : state.todayMinutes + minutes,
-          lastStudyDate: today,
-        });
-      },
+      addStudyTime: (minutes) =>
+        set((state) => {
+          const today = todayTotals(state);
+          return { ...today, todayMinutes: today.todayMinutes + minutes };
+        }),
 
-      addCardsStudied: (count) => {
-        const today = getTodayDateString();
-        const state = get();
-        const isNewDay = state.lastStudyDate !== today;
-        
-        set({
-          todayCardsStudied: isNewDay ? count : state.todayCardsStudied + count,
-          lastStudyDate: today,
-        });
-      },
+      addCardsStudied: (count) =>
+        set((state) => {
+          const today = todayTotals(state);
+          return { ...today, todayCardsStudied: today.todayCardsStudied + count };
+        }),
 
       resetIfNewDay: () => {
         const state = get();

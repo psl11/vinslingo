@@ -1,15 +1,12 @@
 import { supabase } from '../supabase';
 import { runQuery, runStatement } from '../database/client';
-import { getStudyStats, StudyStats, addToSyncQueue } from '../database/queries';
+import { addToSyncQueue } from '../database/queries';
 import * as Network from 'expo-network';
-import { computeStreakUpdate, calculateMasteryLevel } from './progressLogic';
+import { calculateMasteryLevel, endOfToday, streakFromDates } from './progressLogic';
 import { useUserStore } from '../../stores/useUserStore';
 import { resolveServerStreak } from './lastStudyService';
 import { fetchAllPages } from '../utils/fetchAllPages';
 import type { PersistedFsrsState } from '../srs/fsrs';
-
-export { computeStreakUpdate, calculateMasteryLevel };
-export type { StreakUpdateInput, StreakUpdateResult } from './progressLogic';
 
 async function isOnline(): Promise<boolean> {
   try {
@@ -166,7 +163,13 @@ export async function syncPendingReviewLogs(): Promise<number> {
       scheduled_days: number | null;
       review: number;
       review_duration_ms: number | null;
-    }>('SELECT * FROM review_log WHERE needs_sync = 1 ORDER BY review ASC LIMIT 200');
+    }>(
+      // Solo palabras que siguen existiendo: el lote sube entero o nada, así que un
+      // repaso de una palabra retirada bloquearía para siempre todos los demás.
+      `SELECT * FROM review_log
+       WHERE needs_sync = 1 AND vocabulary_id IN (SELECT id FROM vocabulary)
+       ORDER BY review ASC LIMIT 200`
+    );
 
     if (pending.length === 0) return 0;
 
@@ -205,14 +208,16 @@ export async function syncPendingReviewLogs(): Promise<number> {
   }
 }
 
-// Update user XP in Supabase profiles
-export async function addUserXp(xpAmount: number): Promise<void> {
-  // Sin red: el XP ya está sumado en el store local (que se persiste) y
-  // `saveStudySession` lo encola para subirlo. Aquí solo evitamos la llamada.
-  if (!(await isOnline())) return;
+// Suma XP en el servidor. Si no se puede ahora, lo encola: perderlo hacía que el
+// XP local volviera atrás al abrir el Perfil, que muestra el del servidor.
+async function addUserXp(xpAmount: number): Promise<void> {
+  if (xpAmount <= 0) return;
+  const queueForLater = () =>
+    addToSyncQueue('profiles', 'xp_update', 'UPDATE', { xp_delta: xpAmount });
+  if (!(await isOnline())) return queueForLater();
   try {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) return queueForLater();
 
     // Intento 1: RPC atómico (ver supabase/migrations/001_increment_xp.sql).
     // Evita la carrera del patrón leer-luego-escribir si hay dos sesiones a la vez.
@@ -244,7 +249,8 @@ export async function addUserXp(xpAmount: number): Promise<void> {
     if (error) throw error;
     console.log(`☁️ Updated XP: ${currentXp} → ${newXp} (+${xpAmount})`);
   } catch (error) {
-    console.error('❌ Error updating XP:', error);
+    console.error('❌ Error updating XP, queuing for later:', error);
+    await queueForLater();
   }
 }
 
@@ -370,65 +376,46 @@ async function getUserProgressFromLocal(): Promise<UserProgress> {
   };
 }
 
-// Update user streak when they study.
-// El último día de estudio se deriva de study_sessions (fuente fiable) en vez
-// de profiles.updated_at, que cualquier otra actualización del perfil pisa.
-// Debe llamarse DESPUÉS de insertar la sesión de estudio actual.
+// Recalcula la racha del servidor a partir de las sesiones guardadas. Se llama tras
+// guardar una sesión y tras subir las que se hicieron sin conexión.
 export async function updateStreak(): Promise<void> {
-  // La racha se calcula contra las sesiones de Supabase, así que sin red no hay
-  // nada que hacer aquí: se recalcula sola en el próximo estudio con conexión.
   if (!(await isOnline())) return;
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    // Get current profile
     const { data: profile } = await supabase
       .from('profiles')
       .select('current_streak, longest_streak')
       .eq('id', user.id)
       .single();
-
     if (!profile) return;
 
+    // Basta con mirar atrás la racha actual más un mes largo de margen, por si
+    // acaban de subirse días estudiados sin conexión.
     const now = new Date();
-    const today = new Date(now);
-    today.setHours(0, 0, 0, 0);
+    const since = new Date(now);
+    since.setDate(since.getDate() - (profile.current_streak || 0) - 40);
+    const sessions = await fetchAllPages<{ ended_at: string }>((from, to) =>
+      supabase
+        .from('study_sessions')
+        .select('ended_at')
+        .eq('user_id', user.id)
+        .gte('ended_at', since.toISOString())
+        .order('ended_at', { ascending: false })
+        .range(from, to)
+    );
 
-    // ¿Cuántas sesiones lleva hoy? (la actual ya está insertada)
-    const { count: sessionsToday } = await supabase
-      .from('study_sessions')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .gte('ended_at', today.toISOString());
-
-    // Última sesión ANTES de hoy
-    const { data: lastBefore } = await supabase
-      .from('study_sessions')
-      .select('ended_at')
-      .eq('user_id', user.id)
-      .lt('ended_at', today.toISOString())
-      .order('ended_at', { ascending: false })
-      .limit(1);
-
-    const { newStreak, newLongest } = computeStreakUpdate({
-      sessionsToday: sessionsToday ?? 0,
-      lastSessionBeforeToday: lastBefore?.[0] ? new Date(lastBefore[0].ended_at) : null,
-      currentStreak: profile.current_streak,
-      longestStreak: profile.longest_streak,
-      now,
-    });
-
-    await supabase
+    const streak = streakFromDates(sessions.map((x) => new Date(x.ended_at)), now);
+    const { error } = await supabase
       .from('profiles')
       .update({
-        current_streak: newStreak,
-        longest_streak: newLongest,
-        updated_at: new Date().toISOString(),
+        current_streak: streak,
+        longest_streak: Math.max(streak, profile.longest_streak || 0),
+        updated_at: now.toISOString(),
       })
       .eq('id', user.id);
-
-    console.log(`🔥 Streak updated: ${profile.current_streak} → ${newStreak}`);
+    if (error) throw error;
   } catch (error) {
     console.error('❌ Error updating streak:', error);
   }
@@ -504,49 +491,43 @@ export async function saveStudySession(
   }
 }
 
-// Get review stats for Review screen (offline-first: reads from local SQLite)
-export async function getReviewStats(): Promise<{
-  dueToday: number;
-  overdue: number;
+export interface ReviewStats {
+  /** Pendientes por categoría: las que toca repasar hoy, incluidas las atrasadas. */
+  dueByCategory: Record<string, { due: number; overdue: number }>;
   newToday: number;
   learned: number;
-}> {
-  try {
-    const now = Date.now();
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-
-    // Read from local SQLite (works offline)
-    const [learnedResult] = await runQuery<{ count: number }>(
-      'SELECT COUNT(*) as count FROM user_vocabulary'
-    );
-
-    const [dueTodayResult] = await runQuery<{ count: number }>(
-      'SELECT COUNT(*) as count FROM user_vocabulary WHERE next_review_at IS NOT NULL AND next_review_at <= ?',
-      [todayEnd.getTime()]
-    );
-
-    const [overdueResult] = await runQuery<{ count: number }>(
-      'SELECT COUNT(*) as count FROM user_vocabulary WHERE next_review_at IS NOT NULL AND next_review_at < ?',
-      [todayStart.getTime()]
-    );
-
-    const [newTodayResult] = await runQuery<{ count: number }>(
-      'SELECT COUNT(*) as count FROM user_vocabulary WHERE last_reviewed_at IS NOT NULL AND last_reviewed_at >= ? AND mastery_level <= 1',
-      [todayStart.getTime()]
-    );
-
-    return {
-      dueToday: dueTodayResult?.count ?? 0,
-      overdue: overdueResult?.count ?? 0,
-      newToday: newTodayResult?.count ?? 0,
-      learned: learnedResult?.count ?? 0,
-    };
-  } catch (error) {
-    console.error('Error getting review stats:', error);
-    return { dueToday: 0, overdue: 0, newToday: 0, learned: 0 };
-  }
 }
 
+// Cifras de Repasar (solo SQLite: funciona sin conexión). Mismo criterio que
+// getDueVocabulary (hasta el final de hoy y solo los niveles elegidos): si
+// contaran distinto, la pantalla prometería tarjetas que la sesión no encuentra.
+export async function getReviewStats(cefrLevels: string[]): Promise<ReviewStats> {
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  const rows = await runQuery<{ category: string | null; due: number; overdue: number }>(
+    `SELECT v.category AS category, COUNT(*) AS due,
+       SUM(CASE WHEN COALESCE(uv.due, uv.next_review_at) < ? THEN 1 ELSE 0 END) AS overdue
+     FROM user_vocabulary uv
+     INNER JOIN vocabulary v ON v.id = uv.vocabulary_id
+     WHERE COALESCE(uv.due, uv.next_review_at) <= ?
+       AND v.cefr_level IN (${cefrLevels.map(() => '?').join(', ')})
+     GROUP BY v.category`,
+    [todayStart.getTime(), endOfToday(), ...cefrLevels]
+  );
+  const [learned] = await runQuery<{ count: number }>(
+    'SELECT COUNT(*) as count FROM user_vocabulary'
+  );
+  const [newToday] = await runQuery<{ count: number }>(
+    'SELECT COUNT(*) as count FROM user_vocabulary WHERE last_reviewed_at >= ? AND mastery_level <= 1',
+    [todayStart.getTime()]
+  );
+
+  return {
+    dueByCategory: Object.fromEntries(
+      rows.map((r) => [r.category ?? '', { due: r.due, overdue: r.overdue }])
+    ),
+    newToday: newToday?.count ?? 0,
+    learned: learned?.count ?? 0,
+  };
+}
