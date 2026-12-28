@@ -125,7 +125,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"The last time" + past → present perfect negative + "since".',
     explanation_es: '"The last time" + pasado → presente perfecto negativo + "since".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'no la he visto desde',
+    answer_es: 'no he ido a nadar desde',
   },
   {
     id: 'kwt_010',
@@ -174,7 +174,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Unless" (= if not) → "only if" (positive condition).',
     explanation_es: '"Unless" (= si no) → "only if" (condición positiva).',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'solo voy si',
+    answer_es: 'solo iremos si',
   },
   {
     id: 'kwt_014',
@@ -186,7 +186,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Nobody has complained" → "There haven\'t been any complaints" (verb → noun).',
     explanation_es: '"Nobody has complained" → "There haven\'t been any complaints" (verbo → sustantivo).',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'preferiría quedarme en casa',
+    answer_es: 'no ha habido quejas',
   },
   {
     id: 'kwt_015',
@@ -198,7 +198,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"I\'d prefer to" → "I would rather" + bare infinitive.',
     explanation_es: '"I\'d prefer to" → "I would rather" + infinitivo sin to.',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'se dice que está perdiendo',
+    answer_es: 'preferiría quedarme en casa',
   },
   // ── B2–C1 (difficulty 3) ──
   {
@@ -211,7 +211,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"People say + clause" → passive reporting: "is said to be + -ing".',
     explanation_es: '"People say + oración" → pasiva impersonal: "is said to be + -ing".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'no tenía idea de lo difícil',
+    answer_es: 'se dice que está perdiendo',
   },
   {
     id: 'kwt_017',
@@ -223,7 +223,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Didn\'t realise" → "had no idea".',
     explanation_es: '"Didn\'t realise" → "had no idea".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'puede que haya olvidado',
+    answer_es: 'no tenía ni idea de lo difícil que',
   },
   {
     id: 'kwt_018',
@@ -235,7 +235,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"It\'s possible that" + past → "may have" + past participle.',
     explanation_es: '"It\'s possible that" + pasado → "may have" + participio.',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'no puede haber hecho trampa',
+    answer_es: 'puede que se haya olvidado',
   },
   {
     id: 'kwt_019',
@@ -247,7 +247,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"I\'m sure she didn\'t" → "can\'t have" + past participle (certainty about past).',
     explanation_es: '"I\'m sure she didn\'t" → "can\'t have" + participio (certeza sobre el pasado).',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'está siendo construido',
+    answer_es: 'no puede haberlo hecho',
   },
   {
     id: 'kwt_020',
@@ -259,7 +259,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: 'Active present continuous → passive present continuous: "is being + past participle".',
     explanation_es: 'Activa presente continuo → pasiva presente continuo: "is being + participio".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'les hicieron reescribir',
+    answer_es: 'se está construyendo',
   },
   {
     id: 'kwt_021',
@@ -271,7 +271,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Made us do" (active) → "were made to do" (passive). Note: passive "made" adds "to".',
     explanation_es: '"Made us do" (activa) → "were made to do" (pasiva). Nota: en pasiva "made" lleva "to".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'me impidió salir',
+    answer_es: 'nos hicieron reescribir',
   },
   {
     id: 'kwt_022',
@@ -283,7 +283,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Couldn\'t sleep because" → "prevented sb from + -ing".',
     explanation_es: '"Couldn\'t sleep because" → "prevented sb from + -ing".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'parece haber sabido',
+    answer_es: 'me impidió',
   },
   {
     id: 'kwt_023',
@@ -295,7 +295,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"It seems that + past" → "appears to have + past participle".',
     explanation_es: '"It seems that + pasado" → "appears to have + participio".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'si no me lo hubieras dicho, no',
+    answer_es: 'parece haber sabido',
   },
   {
     id: 'kwt_024',
@@ -307,7 +307,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: 'Third conditional: "If she hadn\'t told me, I wouldn\'t have found out".',
     explanation_es: 'Tercer condicional: "If she hadn\'t told me, I wouldn\'t have found out".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'permaneció en silencio durante',
+    answer_es: 'no me lo hubiera dicho, yo no',
   },
   {
     id: 'kwt_025',
@@ -319,7 +319,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Didn\'t say a word" → "remained silent". "During" → "throughout".',
     explanation_es: '"Didn\'t say a word" → "remained silent". "During" → "throughout".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'ojalá me lo hubieras dicho',
+    answer_es: 'permaneció en silencio durante',
   },
   {
     id: 'kwt_026',
@@ -331,7 +331,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Should have done" (regret) → "I wish + past perfect".',
     explanation_es: '"Should have done" (arrepentimiento) → "I wish + pluscuamperfecto".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'se cree que se ha ido',
+    answer_es: 'ojalá me lo hubieras dicho',
   },
   {
     id: 'kwt_027',
@@ -343,7 +343,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"They say + past" → passive reporting: "is believed to have + pp".',
     explanation_es: '"They say + pasado" → pasiva impersonal: "is believed to have + pp".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'le resulta difícil',
+    answer_es: 'se cree que se fue de',
   },
   {
     id: 'kwt_028',
@@ -355,7 +355,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Not used to" → "find it hard/difficult + -ing".',
     explanation_es: '"Not used to" → "find it hard/difficult + -ing".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'por mucho que lo intente,',
+    answer_es: 'me cuesta (levantarme)',
   },
   {
     id: 'kwt_029',
@@ -367,7 +367,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"It doesn\'t matter how" → "However" + adjective/adverb + subject + verb.',
     explanation_es: '"It doesn\'t matter how" → "However" + adj/adv + sujeto + verbo.',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'no puede ser posible',
+    answer_es: 'por mucho que lo intente,',
   },
   {
     id: 'kwt_030',
@@ -379,7 +379,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Without" → "If it hadn\'t been for" (third conditional).',
     explanation_es: '"Without" → "If it hadn\'t been for" (tercer condicional).',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'no logró terminar',
+    answer_es: 'no hubiera sido por tu ayuda,',
   },
   // ── More Key Word Transformations ──
   {
@@ -392,7 +392,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: 'Comparative → superlative: "faster than anyone" → "the fastest".',
     explanation_es: 'Comparativo → superlativo: "faster than anyone" → "the fastest".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'no ha habido quejas',
+    answer_es: 'el corredor más rápido',
   },
   {
     id: 'kwt_032',
@@ -404,7 +404,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"I\'m sure he didn\'t" → "can\'t have + pp" (past certainty).',
     explanation_es: '"I\'m sure he didn\'t" → "can\'t have + pp" (certeza pasada).',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'no he ido a nadar desde',
+    answer_es: 'no puede haber hecho trampa',
   },
   {
     id: 'kwt_033',
@@ -416,7 +416,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Started" → "went ahead with" (= proceeded).',
     explanation_es: '"Started" → "went ahead with" (= procedieron).',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'si no fuera por tu ayuda,',
+    answer_es: 'siguieron adelante con la reunión',
   },
   {
     id: 'kwt_034',
@@ -428,7 +428,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"So + adj + that... couldn\'t" → "too + adj + to".',
     explanation_es: '"So + adj + that... couldn\'t" → "too + adj + to".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'no debería haber gritado',
+    answer_es: 'demasiado emocionados para',
   },
   {
     id: 'kwt_035',
@@ -440,7 +440,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"No one is as... as" → superlative.',
     explanation_es: '"No one is as... as" → superlativo.',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'preferiría que no lo mencionases',
+    answer_es: 'es el alumno más alto',
   },
   {
     id: 'kwt_036',
@@ -452,7 +452,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Because" (cause) → "as a result" (consequence).',
     explanation_es: '"Because" (causa) → "as a result" (consecuencia).',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'a pesar de ser rico,',
+    answer_es: 'como resultado,',
   },
   {
     id: 'kwt_037',
@@ -464,7 +464,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"People believe + clause" → passive: "is believed to be".',
     explanation_es: '"People believe + oración" → pasiva: "is believed to be".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'le hicieron firmar',
+    answer_es: 'se cree que es',
   },
   {
     id: 'kwt_038',
@@ -476,7 +476,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Regrets not doing" → "wishes + past perfect".',
     explanation_es: '"Regrets not doing" → "wishes + pluscuamperfecto".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'es sospechoso de haber robado',
+    answer_es: 'desearía haber ido',
   },
   {
     id: 'kwt_039',
@@ -488,7 +488,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Hasn\'t eaten anything" → "has had nothing to eat".',
     explanation_es: '"Hasn\'t eaten anything" → "has had nothing to eat".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'es el más alto',
+    answer_es: '(no ha) comido nada',
   },
   {
     id: 'kwt_040',
@@ -500,7 +500,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"So + adjective" → "such a + adjective + noun".',
     explanation_es: '"So + adjetivo" → "such a + adjetivo + sustantivo".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'la última vez que llamó',
+    answer_es: 'una (película) tan aburrida',
   },
   {
     id: 'kwt_041',
@@ -512,7 +512,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Everyone thinks + past" → passive reporting: "is thought to have + pp".',
     explanation_es: '"Everyone thinks + pasado" → pasiva impersonal: "is thought to have + pp".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'no tenía nada que comer',
+    answer_es: 'se cree que ha escapado',
   },
   {
     id: 'kwt_042',
@@ -524,7 +524,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Can\'t possibly be" = strong deduction that something is not the case.',
     explanation_es: '"Can\'t possibly be" = deducción fuerte de que algo no es así.',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'mi consejo es que veas',
+    answer_es: 'es imposible que esté',
   },
   {
     id: 'kwt_043',
@@ -536,7 +536,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Forced him to" (active) → "was made to" (passive). Note: passive "make" takes "to".',
     explanation_es: '"Forced him to" (activa) → "was made to" (pasiva). Nota: "make" pasivo lleva "to".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'es una tontería / no sirve de nada',
+    answer_es: 'le obligaron a firmar',
   },
   {
     id: 'kwt_044',
@@ -548,7 +548,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Never + such" → superlative: "the most + adj + ever".',
     explanation_es: '"Never + such" → superlativo: "the most + adj + ever".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'prefiere nadar a',
+    answer_es: 'la más deliciosa',
   },
   {
     id: 'kwt_045',
@@ -560,7 +560,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"No sooner had... than..." = as soon as (formal, with inversion).',
     explanation_es: '"No sooner had... than..." = en cuanto (formal, con inversión).',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'saltó a la fama',
+    answer_es: 'apenas había salido de casa cuando',
   },
   {
     id: 'kwt_046',
@@ -572,7 +572,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Like more than" → "prefer + -ing + TO + -ing".',
     explanation_es: '"Like more than" → "prefer + -ing + TO + -ing".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'no permitió que nadie le molestara',
+    answer_es: 'prefiere nadar a',
   },
   {
     id: 'kwt_047',
@@ -584,7 +584,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: 'Cleft sentence: "It was only later that...".',
     explanation_es: 'Oración hendida: "It was only later that...".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'como resultado,',
+    answer_es: 'solo más tarde cuando',
   },
   {
     id: 'kwt_048',
@@ -596,7 +596,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Didn\'t manage to" → "didn\'t succeed in + -ing".',
     explanation_es: '"Didn\'t manage to" → "didn\'t succeed in + -ing".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'con toda probabilidad, se ha olvidado',
+    answer_es: 'no conseguimos terminar',
   },
   {
     id: 'kwt_049',
@@ -608,7 +608,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"It was wrong of you to" → "ought not to have + pp".',
     explanation_es: '"It was wrong of you to" → "ought not to have + pp".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'solo después',
+    answer_es: 'no deberías haber gritado',
   },
   {
     id: 'kwt_050',
@@ -620,7 +620,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Can\'t wait to" → "looking forward to + -ing".',
     explanation_es: '"Can\'t wait to" → "looking forward to + -ing".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'tan aburrida',
+    answer_es: 'deseando ver',
   },
   {
     id: 'kwt_051',
@@ -632,7 +632,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Didn\'t let anyone" → "allowed nobody to".',
     explanation_es: '"Didn\'t let anyone" → "allowed nobody to".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'el corredor más rápido',
+    answer_es: 'no permitió que nadie (la) molestara',
   },
   {
     id: 'kwt_052',
@@ -644,7 +644,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"No point in" → "no use + -ing".',
     explanation_es: '"No point in" → "no use + -ing".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'el más delicioso',
+    answer_es: 'no sirve de nada quejarse',
   },
   {
     id: 'kwt_053',
@@ -656,7 +656,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Not until" at the start → inversion: "did he realise".',
     explanation_es: '"Not until" al inicio → inversión: "did he realise".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'desearía haber ido',
+    answer_es: 'se dio cuenta',
   },
   {
     id: 'kwt_054',
@@ -668,7 +668,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"They suspect + past" → "is suspected of having + pp".',
     explanation_es: '"They suspect + pasado" → "is suspected of having + pp".',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'tenía ganas de ver',
+    answer_es: 'es sospechoso de haber robado',
   },
   {
     id: 'kwt_055',
@@ -680,7 +680,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"I think you should" → "My advice is to".',
     explanation_es: '"I think you should" → "My advice is to".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'apenas había salido de casa cuando',
+    answer_es: 'mi consejo es que vayas a ver a',
   },
   {
     id: 'kwt_056',
@@ -692,7 +692,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Became famous" → "rose to fame" (collocation).',
     explanation_es: '"Became famous" → "rose to fame" (colocación).',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'siguió adelante con la reunión',
+    answer_es: 'saltó a la fama',
   },
   {
     id: 'kwt_057',
@@ -704,7 +704,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Probably" → "In all likelihood" (formal).',
     explanation_es: '"Probably" → "In all likelihood" (formal).',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'no puede haber sido',
+    answer_es: 'con toda probabilidad, se ha olvidado',
   },
   {
     id: 'kwt_058',
@@ -716,7 +716,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Hasn\'t done for" → "The last time... was... ago".',
     explanation_es: '"Hasn\'t done for" → "The last time... was... ago".',
     cefr_level: 'B1', category: 'key_word_transformation', difficulty: 1,
-    answer_es: 'no puede haber hecho',
+    answer_es: 'la última vez que (me) llamó',
   },
   {
     id: 'kwt_059',
@@ -728,7 +728,7 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"Although + clause" → "Despite + -ing".',
     explanation_es: '"Although + cláusula" → "Despite + -ing".',
     cefr_level: 'B2', category: 'key_word_transformation', difficulty: 2,
-    answer_es: 'es el pensamiento / lo que cuenta es',
+    answer_es: 'a pesar de ser rica,',
   },
   {
     id: 'kwt_060',
@@ -740,6 +740,6 @@ export const KEY_WORD_TRANSFORM_EXERCISES: KeyWordTransformSeedItem[] = [
     explanation: '"I\'d prefer you not to" → "I\'d rather you didn\'t" (past simple for other people).',
     explanation_es: '"I\'d prefer you not to" → "I\'d rather you didn\'t" (pasado simple para otros).',
     cefr_level: 'C1', category: 'key_word_transformation', difficulty: 3,
-    answer_es: 'es lo más bonito',
+    answer_es: 'preferiría que no mencionaras',
   },
 ];
