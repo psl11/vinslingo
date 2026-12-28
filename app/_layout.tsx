@@ -6,7 +6,7 @@ import * as Network from 'expo-network';
 import { getDatabase } from '../lib/database/client';
 import { syncVocabularyFromSupabase, getLocalVocabularyCount } from '../lib/services/vocabularyService';
 import { syncMusicFromSupabase } from '../lib/services/musicService';
-import { syncUserProgress } from '../lib/services/syncService';
+import { syncUserProgress, restoreUserProgressIfEmpty } from '../lib/services/syncService';
 import { getPendingSyncItems } from '../lib/database/queries';
 import { AuthProvider, useAuth } from '../hooks/useAuth';
 import { hasAuthenticatedBefore } from '../lib/auth/offlineSession';
@@ -25,7 +25,7 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const [isInitializing, setIsInitializing] = useState(true);
   const [initStatus, setInitStatus] = useState('Iniciando...');
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
@@ -137,6 +137,19 @@ function RootLayoutNav() {
 
     return () => subscription.remove();
   }, []);
+
+  // Dispositivo nuevo: recuperar el progreso del servidor. En segundo plano (nunca
+  // bloquea el estudio) y tras la inicialización, que ya ha bajado el vocabulario.
+  // Si falla se reintenta en el próximo arranque o al recuperar la conexión.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId || isInitializing || !isOnline) return;
+    restoreUserProgressIfEmpty(userId)
+      .then((n) => {
+        if (n > 0) console.log(`📥 Progreso restaurado: ${n} palabras`);
+      })
+      .catch((err) => console.log('No se pudo restaurar el progreso:', err));
+  }, [userId, isInitializing, isOnline]);
 
   // En web (PWA), reflejar los cambios de conexión en vivo (eventos online/offline
   // del navegador) para que el banner de "sin conexión" sea inmediato. En nativo,

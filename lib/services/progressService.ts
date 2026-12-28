@@ -4,6 +4,7 @@ import { getStudyStats, StudyStats, addToSyncQueue } from '../database/queries';
 import * as Network from 'expo-network';
 import { computeStreakUpdate, calculateMasteryLevel } from './progressLogic';
 import { useUserStore } from '../../stores/useUserStore';
+import { fetchAllPages } from '../utils/fetchAllPages';
 import type { PersistedFsrsState } from '../srs/fsrs';
 
 export { computeStreakUpdate, calculateMasteryLevel };
@@ -277,12 +278,20 @@ async function getUserProgressFromSupabase(): Promise<UserProgress | null> {
     .eq('id', user.id)
     .single();
 
-  const { data: vocabStats } = await supabase
-    .from('user_vocabulary')
-    .select('mastery_level, times_correct, times_incorrect')
-    .eq('user_id', user.id);
-
-  const stats = vocabStats || [];
+  // Paginado: sin esto las estadísticas se quedaban en 1000 palabras. Si falla,
+  // getUserProgress cae a los datos locales en vez de enseñar ceros.
+  const stats = await fetchAllPages<{
+    mastery_level: number;
+    times_correct: number;
+    times_incorrect: number;
+  }>((from, to) =>
+    supabase
+      .from('user_vocabulary')
+      .select('mastery_level, times_correct, times_incorrect')
+      .eq('user_id', user.id)
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
   const totalWords = stats.length;
   const wordsLearning = stats.filter(v => v.mastery_level === 1).length;
   const wordsMastered = stats.filter(v => v.mastery_level >= 3).length;

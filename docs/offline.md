@@ -110,3 +110,16 @@ deben abrirse canciones de artistas no visitados en esa sesión.
   [`song-lyrics-privadas.md`](song-lyrics-privadas.md)).
 - El audio de pronunciación (Google TTS).
 - Subir el progreso. Se encola en local y sube solo al reconectar.
+
+## Restaurar el progreso en un dispositivo nuevo
+
+`restoreUserProgressIfEmpty` ([`lib/services/syncService.ts`](../lib/services/syncService.ts))
+baja `user_vocabulary` de Supabase al iniciar sesión **solo si el dispositivo no
+tiene progreso local**. Hace falta porque `syncUserProgress` solo se lanza cuando
+hay cambios pendientes de subir: sin esto, al reinstalar la app Repasar salía a 0 y
+estudiar reiniciaba la programación FSRS también en el servidor.
+
+Va en segundo plano y no bloquea el estudio; baja todas las páginas antes de
+escribir (o todo o nada) y no toca palabras ya estudiadas en el dispositivo.
+Cualquier lectura de una tabla de Supabase que pueda pasar de 1000 filas debe usar
+[`fetchAllPages`](../lib/utils/fetchAllPages.ts).
