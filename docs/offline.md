@@ -123,3 +123,23 @@ Va en segundo plano y no bloquea el estudio; baja todas las páginas antes de
 escribir (o todo o nada) y no toca palabras ya estudiadas en el dispositivo.
 Cualquier lectura de una tabla de Supabase que pueda pasar de 1000 filas debe usar
 [`fetchAllPages`](../lib/utils/fetchAllPages.ts).
+
+## Una fila de progreso por palabra
+
+El `id` de `user_vocabulary` lo generan por separado el dispositivo y Supabase, así
+que **nunca se empareja por `id`, siempre por `vocabulary_id`**. Emparejar por `id`
+duplicaba en local cada palabra estudiada en el dispositivo.
+
+- `dedupeUserVocabulary` ([`lib/database/dedupeUserVocabulary.ts`](../lib/database/dedupeUserVocabulary.ts))
+  corre una vez por dispositivo: fusiona las repetidas (conserva el repaso más
+  reciente), copia lo retirado a la tabla local `user_vocabulary_dup_backup` y crea
+  el índice único. Ese índice no puede ir en `LOCAL_SCHEMA`: con duplicados
+  impediría arrancar.
+- Al descargar gana el repaso más reciente (`remoteProgressWins`), así que un
+  repaso local todavía sin subir no se pierde.
+
+## Racha entre dispositivos
+
+El servidor solo recalcula `current_streak` al estudiar. La racha que se enseña
+(`visibleStreak`) mira el último día estudiado, el más reciente entre el del
+dispositivo (`lastStudyDate`) y el del servidor (`remoteLastStudyDate`).

@@ -23,6 +23,8 @@ export interface LayoutMetrics {
   height: number;
   /** Ventana ancha (Duo abierto, tablet, horizontal): rejilla de 2 columnas. */
   isWide: boolean;
+  /** Ventana baja (iPhone Duo, SE): priorizar el alto de la tarjeta de estudio. */
+  isShort: boolean;
   /** Margen superior de las pantallas de pestañas: margen seguro + aire. */
   headerTop: number;
   /** Márgenes laterales, incluido el margen seguro de cada lado. */
@@ -45,6 +47,7 @@ export function computeLayout(
     width,
     height,
     isWide,
+    isShort: height < layout.shortMaxHeight,
     // Sale del margen seguro real en vez de un 60 fijo: en la PWA iOS ya deja
     // la barra de estado fuera (margen 0) y el 60 era hueco vacío; en nativo
     // el margen superior del Dynamic Island es 59, y el 60 lo libraba por 1pt.

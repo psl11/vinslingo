@@ -49,7 +49,9 @@ export const colors = {
   textPrimary: '#1F2937',
   textStrong: '#374151',
   textSecondary: '#6B7280',
-  textTertiary: '#9CA3AF',
+  // El gris claro original (#9CA3AF) daba 2,5:1 sobre blanco; este llega al 4,5:1
+  // mínimo de legibilidad (WCAG AA). Se usa en etiquetas pequeñas y ayudas.
+  textTertiary: '#6B7280',
   onPrimary: '#FFFFFF',
 
   // Superficies y bordes
@@ -63,6 +65,7 @@ export const colors = {
   danger: '#DC2626',
   dangerSurface: '#FEE2E2',
   dangerSurfaceSoft: '#FEF2F2',
+  closeSurface: '#FEFCE8', // respuesta casi correcta
   dangerBorder: '#FECACA',
 
   // Éxito
@@ -120,6 +123,9 @@ export const layout = {
   // Tope de las tarjetas de ejercicio (estudio, huecos, drill): así siguen
   // pareciendo una tarjeta y no una franja en pantallas anchas.
   studyMaxWidth: 680,
+  // Por debajo de este alto la pantalla es "baja" (iPhone Duo, SE): las tarjetas de
+  // estudio aprovechan todo el hueco y se oculta lo secundario.
+  shortMaxHeight: 700,
   // Barra de pestañas: alto de la zona de contenido con la etiqueta debajo del
   // icono (compacta) y al lado (ancha). Menos de 56 recorta emoji + etiqueta.
   tabBarContentStacked: 56,

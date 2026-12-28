@@ -7,6 +7,7 @@ import { useSettingsStore } from '../stores/useSettingsStore';
 import { countScriptsByArtist } from '../lib/data/scriptIndex';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { goBack } from '../lib/utils/navigation';
 
 const CARD_COUNT_OPTIONS = [5, 10, 15, 20];
 
@@ -117,7 +118,7 @@ export default function MusicScreen() {
       {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
       <View style={screenColumn}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.backBtn} hitSlop={12}>
             <Text style={styles.backBtnText}>← Volver</Text>
           </Pressable>
           <View style={styles.titleRow}>
@@ -125,7 +126,7 @@ export default function MusicScreen() {
             {/* El sync está gateado (6 h la música, 5 min el vocabulario) para no
                 machacar la red en cada arranque. Este botón lo fuerza: es la única
                 forma de ver contenido recién publicado sin esperar. */}
-            <PressableScale style={styles.refreshBtn} onPress={refreshContent} disabled={refreshing}>
+            <PressableScale accessibilityLabel="Buscar contenido nuevo" style={styles.refreshBtn} onPress={refreshContent} disabled={refreshing}>
               {refreshing
                 ? <ActivityIndicator size="small" color={colors.primary} />
                 : <Text style={styles.refreshBtnText}>⟳</Text>}
@@ -154,6 +155,8 @@ export default function MusicScreen() {
                 <PressableScale
                   key={n}
                   style={[styles.cardCountChip, cardsPerRound === n && styles.cardCountChipSelected]}
+                  selected={cardsPerRound === n}
+                  accessibilityLabel={`${n} tarjetas por ronda`}
                   onPress={() => setCardsPerRound(n)}
                 >
                   <Text style={[styles.cardCountText, cardsPerRound === n && styles.cardCountTextSelected]}>{n}</Text>

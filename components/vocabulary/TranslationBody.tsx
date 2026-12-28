@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { analyzeTranslation } from '../../lib/vocabulary/translationParser';
 import { AcronymText } from '../music/AcronymText';
-import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
+import { colors, spacing, fontSize, fontWeight } from '../../constants/theme';
 
 interface TranslationBodyProps {
   translation: string;

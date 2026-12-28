@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, Keyboard, Platform } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Platform } from 'react-native';
 import { PressableScale } from '../ui/PressableScale';
+import { CardShell } from './CardShell';
+import { TranslationBody } from '../vocabulary/TranslationBody';
 import * as Haptics from 'expo-haptics';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAudio } from '../../hooks/useAudio';
@@ -18,6 +20,8 @@ interface TypingCardProps {
   cefrLevel?: string;
   onResult: (result: MatchResult, userInput: string, hintsUsed: number) => void;
 }
+
+const TONE = { exact: 'correct', close: 'close', wrong: 'wrong' } as const;
 
 export function TypingCard({
   word,
@@ -172,20 +176,39 @@ export function TypingCard({
   };
   const maskedTranslation = maskText(translationSummary(translation), word);
 
+  const resultActions =
+    matchResult === 'wrong' ? (
+    /* Fallo: que el usuario se valore, como en el modo tarjetas */
+    <View style={styles.selfAssessRow}>
+      <PressableScale
+        style={[styles.assessButton, styles.assessAgain]}
+        onPress={() => onResult('wrong', input, hintLevel)}
+      >
+        <Text style={styles.assessButtonText}>No lo sabía</Text>
+      </PressableScale>
+      <PressableScale
+        style={[styles.assessButton, styles.assessKnew]}
+        onPress={() => onResult('close', input, hintLevel)}
+      >
+        <Text style={styles.assessButtonText}>Sí lo sabía</Text>
+      </PressableScale>
+    </View>
+  ) : (
+    <PressableScale style={styles.continueButton} onPress={handleContinue}>
+      <Text style={styles.continueButtonText}>Continuar</Text>
+    </PressableScale>
+  );
+
   return (
-    <View style={styles.container}>
+    <CardShell
+      title={submitted ? undefined : '🇪🇸 ESPAÑOL → 🇬🇧 INGLÉS'}
+      cefrLevel={submitted ? undefined : cefrLevel}
+      tone={submitted ? TONE[matchResult ?? 'wrong'] : undefined}
+      footer={submitted && resultActions}
+    >
       {!submitted ? (
         /* Input phase */
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.languageLabel}>🇪🇸 ESPAÑOL → 🇬🇧 INGLÉS</Text>
-            {cefrLevel && (
-              <View style={styles.cefrBadge}>
-                <Text style={styles.cefrBadgeText}>{cefrLevel.toUpperCase()}</Text>
-              </View>
-            )}
-          </View>
-
+        <>
           <Text style={styles.translationText}>{maskedTranslation}</Text>
 
           <View style={styles.hintRow}>
@@ -208,7 +231,7 @@ export function TypingCard({
             ref={inputRef}
             style={[styles.input, webInputReset]}
             placeholder={hasVs ? '___  vs  ___' : 'Escribe en inglés...'}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.textTertiary}
             value={input}
             onChangeText={setInput}
             autoCapitalize="none"
@@ -238,15 +261,10 @@ export function TypingCard({
               <Text style={styles.submitButtonText}>Comprobar</Text>
             </PressableScale>
           </View>
-        </View>
+        </>
       ) : (
         /* Result phase */
-        <View style={[
-          styles.card,
-          matchResult === 'exact' && styles.cardCorrect,
-          matchResult === 'close' && styles.cardClose,
-          matchResult === 'wrong' && styles.cardWrong,
-        ]}>
+        <>
           {matchResult === 'exact' && (
             <>
               <Text style={styles.resultEmoji}>✅</Text>
@@ -285,96 +303,20 @@ export function TypingCard({
             </View>
           )}
 
-          <Text style={styles.translationSmall}>{translation}</Text>
+          <TranslationBody translation={translation} align="center" />
 
           {(pronunciation || pronunciationEs) && (
             <Text style={styles.pronResult}>
               {[pronunciation, pronunciationEs].filter(Boolean).join('   ·   ')}
             </Text>
           )}
-
-          {matchResult === 'wrong' ? (
-            /* Wrong: let user self-assess like flashcard mode */
-            <View style={styles.selfAssessRow}>
-              <PressableScale
-                style={[styles.assessButton, styles.assessAgain]}
-                onPress={() => onResult('wrong', input, hintLevel)}
-              >
-                <Text style={styles.assessButtonText}>No lo sabía</Text>
-              </PressableScale>
-              <PressableScale
-                style={[styles.assessButton, styles.assessKnew]}
-                onPress={() => onResult('close', input, hintLevel)}
-              >
-                <Text style={styles.assessButtonText}>Sí lo sabía</Text>
-              </PressableScale>
-            </View>
-          ) : (
-            <PressableScale style={styles.continueButton} onPress={handleContinue}>
-              <Text style={styles.continueButtonText}>Continuar</Text>
-            </PressableScale>
-          )}
-        </View>
+        </>
       )}
-    </View>
+    </CardShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    flex: 0.8,
-    alignSelf: 'center',
-  },
-  card: {
-    width: '100%',
-    height: '100%',
-    borderRadius: radius.lg,
-    padding: spacing.xxl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.card,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  cardCorrect: {
-    backgroundColor: colors.successSurface,
-  },
-  cardClose: {
-    backgroundColor: '#FEFCE8',
-  },
-  cardWrong: {
-    backgroundColor: colors.dangerSurfaceSoft,
-  },
-  cardHeader: {
-    position: 'absolute',
-    top: spacing.lg,
-    left: spacing.lg,
-    right: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    zIndex: 2,
-  },
-  languageLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-    color: colors.textSecondary,
-  },
-  cefrBadge: {
-    backgroundColor: colors.primarySurface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-  },
-  cefrBadgeText: {
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
-    color: colors.primary,
-  },
   translationText: {
     fontSize: fontSize.xxl,
     fontWeight: fontWeight.semibold,
@@ -448,9 +390,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  submitButtonFlex: {
-    flex: 1,
-  },
   submitButtonDisabled: {
     opacity: 0.4,
   },
@@ -460,7 +399,7 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.semibold,
   },
   resultEmoji: {
-    fontSize: 48,
+    fontSize: fontSize.displayLg,
     marginBottom: spacing.sm,
   },
   resultTitle: {
@@ -494,14 +433,7 @@ const styles = StyleSheet.create({
     color: colors.danger,
   },
   textAnswer: {
-    color: colors.success,
-  },
-  translationSmall: {
-    fontSize: fontSize.base,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-    textAlign: 'center',
+    color: colors.successText,
   },
   pronResult: {
     fontSize: fontSize.sm,

@@ -31,7 +31,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Suggest" doesn\'t use "suggest sb to do". Use: suggest + (that) + subject + bare infinitive.',
     explanation_es: '"Suggest" no lleva "suggest sb to do". Se usa: suggest + (that) + sujeto + infinitivo sin to.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Sugirió que solicitara el trabajo.',
+    answer_es: 'Me sugirió que fuera al médico.',
   },
   {
     id: 'ec_002',
@@ -43,7 +43,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Agree" is a verb, not an adjective. Don\'t use "be" before it.',
     explanation_es: '"Agree" es un verbo, no un adjetivo. No se usa "be" delante.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Tengo muchas ganas de verte en la conferencia.',
+    answer_es: 'Estoy de acuerdo contigo.',
   },
   {
     id: 'ec_003',
@@ -55,7 +55,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Say" doesn\'t take an indirect object directly. Use "tell sb" or "say to sb".',
     explanation_es: '"Say" no lleva objeto indirecto directo. Usa "tell sb" o "say to sb".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Le dijo que estaba cansado.',
+    answer_es: 'Me dijo que estaba cansado.',
   },
   {
     id: 'ec_004',
@@ -67,7 +67,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Last year" is a finished time → use past simple, not present perfect.',
     explanation_es: '"Last year" es un tiempo terminado → se usa pasado simple, no presente perfecto.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Fui de compras ayer.',
+    answer_es: 'Fui a Londres el año pasado.',
   },
   {
     id: 'ec_005',
@@ -79,7 +79,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"News" is uncountable and takes a singular verb.',
     explanation_es: '"News" es incontable y lleva verbo en singular.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Estuve en Londres el año pasado.',
+    answer_es: 'Las noticias son muy impactantes.',
   },
   {
     id: 'ec_006',
@@ -91,7 +91,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'The correct preposition is "married to", not "married with".',
     explanation_es: 'La preposición correcta es "married to", no "married with".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Disfruto jugando al tenis los fines de semana.',
+    answer_es: 'Está casada con un médico.',
   },
   {
     id: 'ec_007',
@@ -103,7 +103,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Since 2015" (until now) requires present perfect continuous, not present continuous.',
     explanation_es: '"Since 2015" (hasta ahora) requiere presente perfecto continuo, no presente continuo.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Ella depende de sus padres económicamente.',
+    answer_es: 'Llevo viviendo aquí desde 2015.',
   },
   {
     id: 'ec_008',
@@ -115,7 +115,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'Modal verbs (can, must, should) are followed by bare infinitive — no "to".',
     explanation_es: 'Los verbos modales (can, must, should) van seguidos de infinitivo sin "to".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Depende del tiempo.',
+    answer_es: 'Sabe hablar tres idiomas.',
   },
   {
     id: 'ec_009',
@@ -127,7 +127,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Go shopping" is a fixed expression — no article or preposition needed.',
     explanation_es: '"Go shopping" es una expresión fija — no necesita artículo ni preposición.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Ella me dio un consejo muy útil.',
+    answer_es: 'Ayer fui de compras.',
   },
   {
     id: 'ec_010',
@@ -139,7 +139,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Explain" requires "explain sth to sb", not "explain sb sth".',
     explanation_es: '"Explain" necesita "explain sth to sb", no "explain sb sth".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Ella está casada con un médico.',
+    answer_es: 'Me explicó el problema.',
   },
   // ── B2 (difficulty 2) ──
   {
@@ -152,7 +152,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Despite" never takes "of". Use "despite + noun" or "in spite of + noun".',
     explanation_es: '"Despite" nunca lleva "of". Usa "despite + sustantivo" o "in spite of + sustantivo".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Estoy de acuerdo contigo.',
+    answer_es: 'A pesar de la lluvia, salimos.',
   },
   {
     id: 'ec_012',
@@ -164,7 +164,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'Third conditional: "If + past perfect, would + have + pp". Don\'t use "would" in the if-clause.',
     explanation_es: 'Tercer condicional: "If + pluscuamperfecto, would + have + pp". No usar "would" en la cláusula if.',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Llevo viviendo aquí desde 2010.',
+    answer_es: 'Si lo hubiera sabido, habría ayudado.',
   },
   {
     id: 'ec_013',
@@ -176,7 +176,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Look forward to" — here "to" is a preposition, so it takes a gerund (-ing).',
     explanation_es: '"Look forward to" — aquí "to" es una preposición, así que lleva gerundio (-ing).',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Estoy de acuerdo en que deberíamos irnos pronto.',
+    answer_es: 'Quedo a la espera de tus noticias.',
   },
   {
     id: 'ec_014',
@@ -188,7 +188,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"People" is a plural noun and takes a plural verb.',
     explanation_es: '"People" es un sustantivo plural y lleva verbo en plural.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Tengo un trabajo muy bueno.',
+    answer_es: 'La gente es muy simpática en este pueblo.',
   },
   {
     id: 'ec_015',
@@ -200,7 +200,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Used to" (= accustomed to) — "to" is a preposition → gerund.',
     explanation_es: '"Used to" (= acostumbrado a) — "to" es preposición → gerundio.',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Necesito que me ayudes con esto.',
+    answer_es: 'No estoy acostumbrado/a a conducir por la izquierda.',
   },
   {
     id: 'ec_016',
@@ -212,7 +212,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Deny" is followed by a gerund (-ing), not an infinitive.',
     explanation_es: '"Deny" va seguido de gerundio (-ing), no de infinitivo.',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Puede hablar tres idiomas.',
+    answer_es: 'Negó haber robado el dinero.',
   },
   {
     id: 'ec_017',
@@ -224,7 +224,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Friends" is countable → use "fewer", not "less".',
     explanation_es: '"Friends" es contable → usa "fewer", no "less".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Negó haber robado el dinero.',
+    answer_es: 'Tengo menos amigos que mi hermana.',
   },
   {
     id: 'ec_018',
@@ -236,7 +236,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'The correct collocation is "insist on", not "insist in".',
     explanation_es: 'La colocación correcta es "insist on", no "insist in".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Evitó contestar la pregunta.',
+    answer_es: 'Insistió en pagar la cuenta.',
   },
   {
     id: 'ec_019',
@@ -248,7 +248,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Wish" + present situation requires past tense: "wish + could".',
     explanation_es: '"Wish" + situación presente requiere pasado: "wish + could".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Ella se quejó de tener demasiado trabajo.',
+    answer_es: 'Ojalá supiera hablar japonés.',
   },
   {
     id: 'ec_020',
@@ -260,7 +260,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'Reported instructions: "ask sb not to do", not "ask sb don\'t do".',
     explanation_es: 'Instrucciones en estilo indirecto: "ask sb not to do", no "ask sb don\'t do".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Tiene edad suficiente para conducir.',
+    answer_es: 'El profesor nos pidió que no usáramos el móvil en clase.',
   },
   // ── B2–C1 (difficulty 3) ──
   {
@@ -273,7 +273,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'After negative adverbs (seldom, rarely, never) at the start → inversion: aux + subject.',
     explanation_es: 'Tras adverbios negativos al inicio (seldom, rarely, never) → inversión: aux + sujeto.',
     cefr_level: 'C1', category: 'error_correction', difficulty: 3,
-    answer_es: 'Se disculpó por llegar tarde.',
+    answer_es: 'Rara vez he visto un atardecer tan bonito.',
   },
   {
     id: 'ec_022',
@@ -285,7 +285,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Prevent sb from + -ing" — not "prevent sb to do".',
     explanation_es: '"Prevent sb from + -ing" — no "prevent sb to do".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Insistió en pagar la cuenta.',
+    answer_es: 'Me impidió salir del edificio.',
   },
   {
     id: 'ec_023',
@@ -297,7 +297,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"One of the + plural noun". Always plural after "one of the".',
     explanation_es: '"One of the + sustantivo plural". Siempre plural después de "one of the".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Ella es capaz de resolver el problema.',
+    answer_es: 'Es una de las estudiantes que aprobaron.',
   },
   {
     id: 'ec_024',
@@ -309,7 +309,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Not only" at the start of a sentence triggers inversion.',
     explanation_es: '"Not only" al inicio de una oración activa la inversión.',
     cefr_level: 'C1', category: 'error_correction', difficulty: 3,
-    answer_es: 'Me impidió salir del edificio.',
+    answer_es: 'No solo aprobó el examen, sino que además sacó muy buena nota.',
   },
   {
     id: 'ec_025',
@@ -321,7 +321,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"During" + specific period (e.g., "during the summer"). For duration → use "for".',
     explanation_es: '"During" + periodo específico. Para duración → usa "for".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Si lo hubiera sabido, habría ayudado.',
+    answer_es: 'Lleva tres años trabajando aquí.',
   },
   {
     id: 'ec_026',
@@ -345,7 +345,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Would rather" + bare infinitive (no "to").',
     explanation_es: '"Would rather" + infinitivo sin "to".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Ella está acostumbrada a levantarse temprano.',
+    answer_es: 'Preferiría quedarme en casa.',
   },
   {
     id: 'ec_028',
@@ -357,7 +357,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Police" is a plural noun in English and takes a plural verb.',
     explanation_es: '"Police" es un sustantivo plural en inglés y lleva verbo en plural.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'A pesar de la lluvia, salimos.',
+    answer_es: 'La policía ha detenido a dos sospechosos.',
   },
   {
     id: 'ec_029',
@@ -369,7 +369,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'After preposition "for" → gerund (-ing form).',
     explanation_es: 'Tras la preposición "for" → gerundio (-ing).',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Desearía poder hablar japonés.',
+    answer_es: 'Se disculpó por llegar tarde.',
   },
   {
     id: 'ec_030',
@@ -381,7 +381,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Think of/about + -ing" (considering). Not "think to do".',
     explanation_es: '"Think of/about + -ing" (considerar). No "think to do".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Preferiría quedarme en casa.',
+    answer_es: 'Estoy pensando en cambiar de trabajo.',
   },
   // ── More Error Correction — common Spanish speaker errors ──
   {
@@ -394,7 +394,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Enjoy" is followed by a gerund (-ing), not an infinitive.',
     explanation_es: '"Enjoy" va seguido de gerundio (-ing), no de infinitivo.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Cada alumno debe entregar su tarea.',
+    answer_es: 'Me gusta jugar al tenis los fines de semana.',
   },
   {
     id: 'ec_032',
@@ -406,7 +406,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'Fixed collocation: depend ON (not "of" — influenced by Spanish "depender de").',
     explanation_es: 'Colocación fija: depend ON (no "of" — influencia del español "depender de").',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'El número de estudiantes ha aumentado.',
+    answer_es: 'Depende económicamente de sus padres.',
   },
   {
     id: 'ec_033',
@@ -418,7 +418,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Suggest" + (that) + subject + bare infinitive. Never "suggest sb to do".',
     explanation_es: '"Suggest" + (that) + sujeto + infinitivo sin to. Nunca "suggest sb to do".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Tengo menos amigos que mi hermana.',
+    answer_es: 'Sugirió que fuéramos al cine.',
   },
   {
     id: 'ec_034',
@@ -430,7 +430,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Bored" (-ed = feeling) not "boring" (-ing = causing boredom). Preposition: "bored with/of".',
     explanation_es: '"Bored" (-ed = sentimiento) no "boring" (-ing = que causa aburrimiento). Preposición: "bored with/of".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Rara vez he visto un atardecer tan bonito.',
+    answer_es: 'Estoy aburrido/a de esta película.',
   },
   {
     id: 'ec_035',
@@ -442,7 +442,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"The majority of people" takes a plural verb.',
     explanation_es: '"The majority of people" lleva verbo en plural.',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Apenas había llegado cuando empezó la reunión.',
+    answer_es: 'La mayoría de la gente piensa que la ley debería cambiar.',
   },
   {
     id: 'ec_036',
@@ -454,7 +454,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Yesterday" = finished time → past simple, not present perfect.',
     explanation_es: '"Yesterday" = tiempo terminado → pasado simple, no presente perfecto.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'No solo aprobó el examen, sino que sacó la mejor nota.',
+    answer_es: 'Ayer fue a la peluquería.',
   },
   {
     id: 'ec_037',
@@ -466,7 +466,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'Superlative of long adjectives: "the most + adj" (not "the more").',
     explanation_es: 'Superlativo de adjetivos largos: "the most + adj" (no "the more").',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Le dijo que se iba.',
+    answer_es: 'Es el alumno más inteligente de la clase.',
   },
   {
     id: 'ec_038',
@@ -478,7 +478,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Would like" + object + to-infinitive. Not "would like that...".',
     explanation_es: '"Would like" + objeto + to-infinitivo. No "would like that...".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Sugirió que fuéramos al cine.',
+    answer_es: 'Me gustaría que vinieras a mi fiesta.',
   },
   {
     id: 'ec_039',
@@ -490,7 +490,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Discuss" is transitive — no preposition needed. Not "discuss about".',
     explanation_es: '"Discuss" es transitivo — no necesita preposición. No "discuss about".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Espero tener noticias suyas.',
+    answer_es: 'Hablamos del problema durante horas.',
   },
   {
     id: 'ec_040',
@@ -502,7 +502,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Since" = point in time (2019). "For" = duration (five years).',
     explanation_es: '"Since" = punto en el tiempo (2019). "For" = duración (five years).',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Tengo muchas ganas de verte.',
+    answer_es: 'Lleva cinco años viviendo en Londres.',
   },
   {
     id: 'ec_041',
@@ -514,7 +514,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'Fixed collocation: depend ON. Spanish interference: "depende de".',
     explanation_es: 'Colocación fija: depend ON. Interferencia del español: "depende de".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Está acostumbrada a levantarse temprano.',
+    answer_es: 'Depende del tiempo.',
   },
   {
     id: 'ec_042',
@@ -526,7 +526,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Avoid" is followed by a gerund (-ing), not an infinitive.',
     explanation_es: '"Avoid" va seguido de gerundio (-ing), no de infinitivo.',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'El número de estudiantes ha aumentado.',
+    answer_es: 'Evitó contestar a la pregunta.',
   },
   {
     id: 'ec_043',
@@ -538,7 +538,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Interested" (-ed = feeling) vs "interesting" (-ing = causing interest).',
     explanation_es: '"Interested" (-ed = sentimiento) vs "interesting" (-ing = que causa interés).',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Insistió en pagar la cena.',
+    answer_es: 'Me interesa el arte moderno.',
   },
   {
     id: 'ec_044',
@@ -550,7 +550,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Recommend" + (that) + subject + bare infinitive. Not "recommend sb to do".',
     explanation_es: '"Recommend" + (that) + sujeto + infinitivo sin to. No "recommend sb to do".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Si hubiera sabido, habría venido antes.',
+    answer_es: 'Me recomendó que leyera este libro.',
   },
   {
     id: 'ec_045',
@@ -562,7 +562,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Information" is uncountable in English — no plural form.',
     explanation_es: '"Information" es incontable en inglés — no tiene plural.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Me hizo esperar fuera una hora.',
+    answer_es: 'Había mucha información en el informe.',
   },
   {
     id: 'ec_046',
@@ -574,7 +574,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Enough" goes AFTER adjectives: "old enough", not "enough old".',
     explanation_es: '"Enough" va DESPUÉS de adjetivos: "old enough", no "enough old".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'A pesar del mal tiempo, el evento siguió adelante.',
+    answer_es: 'Tiene edad suficiente para conducir.',
   },
   {
     id: 'ec_047',
@@ -586,7 +586,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Since" + point in time. "For" + duration. "Two hours" is a duration.',
     explanation_es: '"Since" + punto. "For" + duración. "Two hours" es duración.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Me impidió salir de la habitación.',
+    answer_es: 'Llevo dos horas esperando.',
   },
   {
     id: 'ec_048',
@@ -598,7 +598,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Stop + -ing" = quit. "Stop + to-inf" = stop in order to do something else.',
     explanation_es: '"Stop + -ing" = dejar de. "Stop + to-inf" = detenerse para hacer otra cosa.',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Ni el profesor ni los alumnos estaban contentos.',
+    answer_es: 'Dejó de fumar el año pasado.',
   },
   {
     id: 'ec_049',
@@ -610,7 +610,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Agree" is a verb, not an adjective. Don\'t use "be" before it.',
     explanation_es: '"Agree" es un verbo, no un adjetivo. No se usa "be" delante.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Desearía poder hablar francés con fluidez.',
+    answer_es: 'Estoy de acuerdo en que deberíamos irnos pronto.',
   },
   {
     id: 'ec_050',
@@ -622,7 +622,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Each" is followed by a singular noun: "each student".',
     explanation_es: '"Each" va seguido de sustantivo singular: "each student".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Admitió haber robado el dinero.',
+    answer_es: 'Cada alumno debe entregar sus deberes.',
   },
   {
     id: 'ec_051',
@@ -634,7 +634,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Capable of + -ing" — not "capable to". Spanish interference: "capaz de".',
     explanation_es: '"Capable of + -ing" — no "capable to". Interferencia: "capaz de".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Rara vez he visto un atardecer tan bonito.',
+    answer_es: 'Es capaz de resolver el problema.',
   },
   {
     id: 'ec_052',
@@ -646,7 +646,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'After "didn\'t", use bare infinitive: "didn\'t use to" (not "didn\'t used to").',
     explanation_es: 'Tras "didn\'t", infinitivo sin to: "didn\'t use to" (no "didn\'t used to").',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Los muebles de la habitación son muy viejos.',
+    answer_es: 'Antes no me gustaban las verduras.',
   },
   {
     id: 'ec_053',
@@ -658,7 +658,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Need" + object + to-infinitive. Not "need that...".',
     explanation_es: '"Need" + objeto + to-infinitivo. No "need that...".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Me acusó de romper la ventana.',
+    answer_es: 'Necesito que me ayudes con esto.',
   },
   {
     id: 'ec_054',
@@ -670,7 +670,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Arrive AT" a building/place. "Arrive IN" a city/country. Not "arrive to".',
     explanation_es: '"Arrive AT" un edificio/lugar. "Arrive IN" ciudad/país. No "arrive to".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Hay menos coches en la carretera hoy.',
+    answer_es: 'Llegamos al aeropuerto justo a tiempo.',
   },
   {
     id: 'ec_055',
@@ -682,7 +682,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: 'After preposition "about" → gerund. Not "about to have".',
     explanation_es: 'Tras preposición "about" → gerundio. No "about to have".',
     cefr_level: 'B2', category: 'error_correction', difficulty: 2,
-    answer_es: 'Me felicitó por aprobar el examen.',
+    answer_es: 'Se quejó de tener demasiado trabajo.',
   },
   {
     id: 'ec_056',
@@ -694,7 +694,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Job" = a specific position (countable). "Work" = activity/effort (uncountable).',
     explanation_es: '"Job" = puesto específico (contable). "Work" = actividad/esfuerzo (incontable).',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Negó haber estado involucrado.',
+    answer_es: 'Tengo un trabajo muy bueno.',
   },
   {
     id: 'ec_057',
@@ -706,7 +706,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"A long time" is a duration → "for". "Since" needs a point in time.',
     explanation_es: '"A long time" es duración → "for". "Since" necesita punto en el tiempo.',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Preferiría quedarme en casa esta noche.',
+    answer_es: 'Vive aquí desde hace mucho tiempo.',
   },
   {
     id: 'ec_058',
@@ -718,7 +718,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Tell" takes a direct object without "to": "tell me", not "tell to me".',
     explanation_es: '"Tell" lleva objeto directo sin "to": "tell me", no "tell to me".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Bajo ninguna circunstancia deberías abrir esta puerta.',
+    answer_es: 'Me dijo que se iba.',
   },
   {
     id: 'ec_059',
@@ -730,7 +730,7 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Hardly" at the start → inversion: "Hardly had he...".',
     explanation_es: '"Hardly" al inicio → inversión: "Hardly had he...".',
     cefr_level: 'C1', category: 'error_correction', difficulty: 3,
-    answer_es: 'Le dije que no lo hiciera.',
+    answer_es: 'Apenas había llegado cuando empezó la reunión.',
   },
   {
     id: 'ec_060',
@@ -742,6 +742,6 @@ export const ERROR_CORRECTION_EXERCISES: ErrorCorrectionSeedItem[] = [
     explanation: '"Advice" is uncountable — no article "a/an". Also: "useful" starts with /j/ → "a", not "an".',
     explanation_es: '"Advice" es incontable — sin artículo "a/an". Además: "useful" empieza con /j/ → "a", no "an".',
     cefr_level: 'B1', category: 'error_correction', difficulty: 1,
-    answer_es: 'Ella me sugirió que fuera al médico.',
+    answer_es: 'Me dio consejos útiles.',
   },
 ];

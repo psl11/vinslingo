@@ -7,6 +7,7 @@ import { useSettingsStore } from '../stores/useSettingsStore';
 import { hasScript } from '../lib/data/scriptIndex';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { goBack } from '../lib/utils/navigation';
 
 // Pantalla de artista: se entra AQUÍ desde el hub (no a un listado plano de todas
 // las canciones, que con ~300 sería un scroll enorme). Ofrece repasar todo el
@@ -59,7 +60,7 @@ export default function ArtistScreen() {
       {/* Columna centrada con ancho máximo en pantallas anchas (Duo abierto). */}
       <View style={screenColumn}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.backBtn} hitSlop={12}>
             <Text style={styles.backBtnText}>← Volver</Text>
           </Pressable>
           <Text style={styles.title}>🎤 {name ?? 'Artista'}</Text>

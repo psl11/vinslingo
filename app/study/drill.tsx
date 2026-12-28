@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, SafeAreaView, ScrollView, Platform } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { confirmAction } from '../../lib/utils/confirm';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { ProgressBar } from '../../components/ui/ProgressBar';
 import { TypingCard } from '../../components/cards/TypingCard';
 import type { MatchResult } from '../../lib/utils/fuzzyMatch';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { useUserStore } from '../../stores/useUserStore';
+import { recordStudySession, reviewWord } from '../../lib/services/studyService';
 import type { DrillExercise } from '../../lib/drill/exerciseGenerator';
 import { SimpleQuality } from '../../lib/srs/fsrs';
 import { colors, radius, spacing, fontSize, fontWeight, layout } from '../../constants/theme';
+import { goBack } from '../../lib/utils/navigation';
 
 // Modo "Entrenamiento" (drill de palabras falladas, estilo Duolingo).
 // Cola de ejercicios por etapas (reconocer → comprender → producir); los fallos
@@ -29,9 +30,7 @@ const EX_TITLES: Record<string, string> = {
 
 export default function DrillScreen() {
   const { limit, scope } = useLocalSearchParams<{ limit?: string; scope?: string }>();
-  const router = useRouter();
   const { selectedCEFRLevels } = useSettingsStore();
-  const { addXp, addStudyTime, addCardsStudied, checkAndUpdateStreak } = useUserStore();
 
   const [isLoading, setIsLoading] = useState(true);
   const [noCards, setNoCards] = useState(false);
@@ -56,6 +55,7 @@ export default function DrillScreen() {
   const wordList = useRef<DrillExercise['word'][]>([]);
   const exerciseStart = useRef(Date.now());
   const sessionStart = useRef(Date.now());
+  const answersCount = useRef(0);
 
   useEffect(() => {
     (async () => {
@@ -98,39 +98,44 @@ export default function DrillScreen() {
     const quality: SimpleQuality = fails === 0 ? 'good' : fails === 1 ? 'hard' : 'again';
     const responseTimeMs = Math.min(timeByWord.current.get(wordId) ?? 0, 5 * 60 * 1000);
     try {
-      const card = wordExercises[0].word;
-      const { updateUserVocabularyAfterReview } = await import('../../lib/database/queries');
-      const { syncVocabularyProgress, syncPendingReviewLogs } = await import('../../lib/services/progressService');
-      const { schedule, cardFromRow, cardToState, logToRow } = await import('../../lib/srs/fsrs');
-      const now = new Date();
-      const { card: nextCard, log } = schedule(cardFromRow(card as any, now), quality, now);
-      await updateUserVocabularyAfterReview(card.id, {
-        state: cardToState(nextCard),
-        isCorrect: quality !== 'again',
-        log: logToRow(log, responseTimeMs),
-      });
-      // La subida a Supabase NO se espera: el repaso ya está guardado en local
-      // (arriba) y si falla se encola. Esperarla congelaba el drill mientras la
-      // petición agonizaba — muy visible en una wifi mala o de avión.
-      void syncVocabularyProgress(card.id, { state: cardToState(nextCard), isCorrect: quality !== 'again' })
-        .then(() => syncPendingReviewLogs())
-        .catch((e) => console.log('Sync de drill diferido:', e));
+      await reviewWord(wordId, quality, responseTimeMs);
     } catch (e) {
       console.error('Error saving drill progress:', e);
     }
   };
 
   const registerTime = (wordId: string) => {
+    answersCount.current += 1;
     const elapsed = Date.now() - exerciseStart.current;
     timeByWord.current.set(wordId, (timeByWord.current.get(wordId) ?? 0) + elapsed);
   };
+
+  // Contabiliza lo graduado, una sola vez: al completar el entrenamiento o al salir
+  // antes por cualquier vía (✕ o el gesto de volver, que desmontan la pantalla).
+  const recorded = useRef(false);
+  const recordSession = () => {
+    if (recorded.current) return;
+    recorded.current = true;
+    const words = [...graduated.current];
+    recordStudySession({
+      type: 'review',
+      studied: words.length,
+      correct: words.filter((id) => (failsByWord.current.get(id) ?? 0) === 0).length,
+      answers: answersCount.current,
+      xp: words.length * 10,
+      startedAt: sessionStart.current,
+    });
+  };
+  useEffect(() => recordSession, []);
 
   const advance = () => {
     setFeedback(null);
     setTypingKey((k) => k + 1);
     exerciseStart.current = Date.now();
-    if (idx + 1 >= queueRef.current.length) setShowSummary(true);
-    else setIdx(idx + 1);
+    if (idx + 1 >= queueRef.current.length) {
+      recordSession();
+      setShowSummary(true);
+    } else setIdx(idx + 1);
   };
 
   const handlePass = async (ex: DrillExercise) => {
@@ -192,26 +197,8 @@ export default function DrillScreen() {
       confirmText: 'Salir',
       cancelText: 'Continuar',
       destructive: true,
-      onConfirm: () => router.back(),
+      onConfirm: goBack,
     });
-  };
-
-  const handleFinish = async () => {
-    const durationSec = Math.round((Date.now() - sessionStart.current) / 1000);
-    const words = wordList.current;
-    const clean = words.filter((w) => (failsByWord.current.get(w.id) ?? 0) === 0).length;
-    const xp = graduated.current.size * 10;
-    checkAndUpdateStreak();
-    addXp(xp);
-    addStudyTime(Math.max(1, Math.round(durationSec / 60)));
-    addCardsStudied(words.length);
-    try {
-      const { saveStudySession } = await import('../../lib/services/progressService');
-      await saveStudySession('review', words.length, clean, durationSec, xp);
-    } catch (e) {
-      console.error('Error saving drill session:', e);
-    }
-    router.back();
   };
 
   if (isLoading) {
@@ -229,7 +216,7 @@ export default function DrillScreen() {
           <Text style={styles.emptyEmoji}>🎉</Text>
           <Text style={styles.emptyTitle}>Nada que entrenar</Text>
           <Text style={styles.emptyText}>No tienes palabras falladas en los niveles seleccionados.</Text>
-          <PressableScale style={styles.primaryBtn} onPress={() => router.back()}>
+          <PressableScale style={styles.primaryBtn} onPress={goBack}>
             <Text style={styles.primaryBtnText}>Volver</Text>
           </PressableScale>
         </View>
@@ -260,7 +247,7 @@ export default function DrillScreen() {
               );
             })}
           </View>
-          <PressableScale style={styles.primaryBtn} onPress={handleFinish}>
+          <PressableScale style={styles.primaryBtn} onPress={goBack}>
             <Text style={styles.primaryBtnText}>Terminar</Text>
           </PressableScale>
         </ScrollView>
@@ -274,7 +261,7 @@ export default function DrillScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header: cerrar + progreso (solo avanza con aciertos) */}
       <View style={styles.header}>
-        <Pressable onPress={handleClose} style={styles.closeBtn} hitSlop={12}>
+        <Pressable onPress={handleClose} style={styles.closeBtn} hitSlop={12} accessibilityRole="button" accessibilityLabel="Salir del entrenamiento">
           <Text style={styles.closeBtnText}>✕</Text>
         </Pressable>
         <View style={styles.progressWrap}>

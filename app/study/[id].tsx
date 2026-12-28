@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, SafeAreaView, Platform } from 'react-native';
 import { confirmAction } from '../../lib/utils/confirm';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { FlashCard } from '../../components/cards/FlashCard';
 import { AnswerButtons } from '../../components/cards/AnswerButtons';
 import { TypingCard } from '../../components/cards/TypingCard';
@@ -10,9 +10,11 @@ import { ProgressBar } from '../../components/ui/ProgressBar';
 import { ActionButton } from '../../components/ui/ActionButton';
 import { useStudyStore } from '../../stores/useStudyStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { useUserStore } from '../../stores/useUserStore';
+import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
+import { recordStudySession, reviewWord } from '../../lib/services/studyService';
 import { SimpleQuality, getEstimatedIntervals, cardFromRow } from '../../lib/srs/fsrs';
 import { colors, radius, spacing, fontSize, fontWeight, layout } from '../../constants/theme';
+import { goBack } from '../../lib/utils/navigation';
 
 export default function StudyScreen() {
   const { id, categories, mode, limit, particle, scope, artistId, songId, musicCategory, top } = useLocalSearchParams<{ id: string; categories?: string; mode?: string; limit?: string; particle?: string; scope?: string; artistId?: string; songId?: string; musicCategory?: string; top?: string }>();
@@ -26,7 +28,6 @@ export default function StudyScreen() {
   );
   const isTypingMode = mode === 'typing';
   const cardLimit = limit ? parseInt(limit, 10) : 20;
-  const router = useRouter();
   const [isFlipped, setIsFlipped] = useState(false);
   const [responseStart, setResponseStart] = useState(Date.now());
   const [isLoading, setIsLoading] = useState(true);
@@ -46,7 +47,7 @@ export default function StudyScreen() {
   } = useStudyStore();
   
   const { selectedCEFRLevels } = useSettingsStore();
-  const { addXp, addStudyTime, addCardsStudied, checkAndUpdateStreak } = useUserStore();
+  const { isShort } = useResponsiveLayout();
 
   const currentCard = getCurrentCard();
   const stats = getSessionStats();
@@ -59,23 +60,36 @@ export default function StudyScreen() {
     setCardKey(prev => prev + 1);
   }, [currentIndex]);
 
-  // Debug: log current card data
-  useEffect(() => {
-    if (currentCard) {
-      console.log('📇 Current card:', { 
-        word: currentCard.word, 
-        translation: currentCard.translation 
-      });
-    }
-  }, [currentCard]);
+  // Contabiliza la sesión (racha, XP, minutos) con lo que se haya respondido, una
+  // sola vez. Se llama al completarla y también al salir por cualquier vía (✕ o el
+  // gesto de volver), así que ni abandonar ni cerrar la app en el resumen la pierde.
+  const recordedId = useRef<string | null>(null);
+  const recordSession = () => {
+    const { currentSession: session, getSessionStats: statsOf } = useStudyStore.getState();
+    if (!session || recordedId.current === session.id) return;
+    recordedId.current = session.id;
+    const { correct, incorrect } = statsOf();
+    recordStudySession({
+      type: session.type,
+      studied: correct + incorrect,
+      correct,
+      answers: session.results.length,
+      xp: correct * 10,
+      startedAt: session.startedAt,
+    });
+  };
 
   useEffect(() => {
+    // Restos de una sesión que se cortó al cerrarse la app: sus repasos ya están
+    // guardados, y contabilizarla ahora le sumaría horas que no se estudiaron.
+    endSession();
+
     async function loadCards() {
       try {
         setIsLoading(true);
         setNoCards(false);
         
-        const { getVocabularyForLesson, getDueVocabulary, getVocabularyByParticle, getMostFailedVocabulary } = await import('../../lib/services/vocabularyService');
+        const { getVocabularyForLesson, getDueVocabulary, getVocabularyByParticle, getMostFailedVocabulary, attachProgressState } = await import('../../lib/services/vocabularyService');
 
         let cards;
         if (id === 'review') {
@@ -110,6 +124,8 @@ export default function StudyScreen() {
           cards = await attachMusicContext(cards);
         }
 
+        cards = await attachProgressState(cards);
+
         if (cards.length > 0) {
           startSession(id === 'review' || id === 'failed' ? 'review' : 'lesson', cards);
         } else {
@@ -126,6 +142,7 @@ export default function StudyScreen() {
     loadCards();
     
     return () => {
+      recordSession();
       endSession();
     };
   }, [id, particle, scope, artistId, songId, musicCategory, top, selectedCEFRLevels, selectedReviewCategories]);
@@ -175,7 +192,13 @@ export default function StudyScreen() {
       const effectiveQuality: SimpleQuality = isRetry && quality === 'good' ? 'hard' : quality;
 
       // Save progress for this card to database
-      await saveCardProgress(effectiveQuality, responseTimeMs);
+      if (currentCard) {
+        try {
+          await reviewWord(currentCard.id, effectiveQuality, responseTimeMs);
+        } catch (error) {
+          console.error('Error saving review:', error);
+        }
+      }
 
       // Update session state
       answerCard(effectiveQuality, responseTimeMs);
@@ -184,6 +207,7 @@ export default function StudyScreen() {
       // Check if session is complete
       const hasMore = nextCard();
       if (!hasMore) {
+        recordSession();
         setShowSummary(true);
       }
     } finally {
@@ -224,96 +248,15 @@ export default function StudyScreen() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isTypingMode]);
 
-  const saveCardProgress = async (quality: SimpleQuality, responseTimeMs: number) => {
-    if (!currentCard) {
-      console.log('⚠️ No current card to save');
-      return;
-    }
-
-    try {
-      console.log('💾 Saving progress for:', currentCard.word, '(ID:', currentCard.id, ')');
-
-      const { updateUserVocabularyAfterReview } = await import('../../lib/database/queries');
-      const { syncVocabularyProgress, syncPendingReviewLogs } = await import('../../lib/services/progressService');
-      const { schedule, cardFromRow, cardToState, logToRow } = await import('../../lib/srs/fsrs');
-
-      // Programa con FSRS a partir del estado actual de la tarjeta (o nueva).
-      const now = new Date();
-      const { card: nextCard, log } = schedule(cardFromRow(currentCard, now), quality, now);
-      const state = cardToState(nextCard);
-      // isCorrect se deriva de la etiqueta, NO del número de grado (en FSRS
-      // Hard=2; usar `>= 3` marcaría "Difícil" como fallo). Ver docs.
-      const isCorrect = quality !== 'again';
-
-      // Guardar en SQLite local (incluye el registro en review_log)
-      await updateUserVocabularyAfterReview(currentCard.id, {
-        state,
-        isCorrect,
-        log: logToRow(log, responseTimeMs),
-      });
-      console.log('✅ Saved to local DB');
-
-      // Sincronizar user_vocabulary y review_log a Supabase EN SEGUNDO PLANO:
-      // no bloqueamos el avance de la ficha con la red (en móvil eran varios
-      // segundos de lag por tarjeta). El local es la fuente de verdad y
-      // syncPendingReviewLogs arrastra el backlog pendiente después, así que si
-      // alguna no llega ahora se recupera sola. (fire-and-forget con .catch).
-      const cardId = currentCard.id;
-      void syncVocabularyProgress(cardId, { state, isCorrect })
-        .then(() => syncPendingReviewLogs())
-        .then(() => console.log('✅ Synced to Supabase'))
-        .catch((e) => console.log('sync en segundo plano falló (se reintenta):', (e as any)?.message ?? e));
-    } catch (error) {
-      console.error('❌ Error saving progress:', error);
-    }
-  };
-
-  const saveAllProgress = async () => {
-    console.log('💾 Session progress saved');
-  };
-
   const handleClose = () => {
     confirmAction({
       title: 'Abandonar Lección',
-      message: '¿Estás seguro de que quieres salir? Tu progreso hasta ahora se guardará.',
+      message: '¿Seguro que quieres salir? Lo que has estudiado hasta ahora cuenta y queda guardado.',
       confirmText: 'Abandonar',
       cancelText: 'Continuar',
       destructive: true,
-      onConfirm: async () => {
-        await saveAllProgress();
-        endSession();
-        router.back();
-      },
+      onConfirm: goBack,
     });
-  };
-
-  const handleFinish = async () => {
-    const sessionDuration = Math.round((Date.now() - (currentSession?.startedAt || Date.now())) / 1000);
-    const xpEarned = stats.correct * 10;
-    const studyMinutes = Math.max(1, Math.round(sessionDuration / 60));
-
-    // Update streak BEFORE addXp (which sets lastStudyDate = today)
-    checkAndUpdateStreak();
-    addXp(xpEarned);
-    addStudyTime(studyMinutes);
-    addCardsStudied(stats.completed);
-
-    // Guardar la sesión en Supabase EN SEGUNDO PLANO: esperar el round-trip de
-    // red antes de salir daba varios segundos de pantalla congelada (mismo
-    // problema que tenían los botones de respuesta). El progreso por tarjeta ya
-    // está guardado en local; esto es solo el resumen de la sesión, así que si
-    // falla no se pierde nada del aprendizaje.
-    const sessionType = currentSession?.type || 'lesson';
-    void import('../../lib/services/progressService')
-      .then(({ saveStudySession }) =>
-        saveStudySession(sessionType, stats.completed, stats.correct, sessionDuration, xpEarned)
-      )
-      .then(() => console.log('✅ Session saved to Supabase'))
-      .catch((e) => console.log('guardado de sesión en 2º plano falló:', (e as any)?.message ?? e));
-
-    setShowSummary(false);
-    endSession();
-    router.back();
   };
 
   if (isLoading) {
@@ -339,7 +282,7 @@ export default function StudyScreen() {
               ? 'No tienes tarjetas para repasar ahora. Estudia nuevas palabras para generar repasos.'
               : 'Has completado todas las tarjetas de esta categoría.'}
           </Text>
-          <Pressable onPress={() => router.back()} style={styles.backButton}>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.backButton}>
             <Text style={styles.backButtonText}>Volver</Text>
           </Pressable>
         </View>
@@ -389,7 +332,7 @@ export default function StudyScreen() {
 
             <ActionButton
               style={styles.finishButton}
-              onPress={handleFinish}
+              onPress={goBack}
               keepPendingUntilUnmount
             >
               <Text style={styles.finishButtonText}>Continuar</Text>
@@ -417,7 +360,7 @@ export default function StudyScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={handleClose} style={styles.closeButton} hitSlop={12}>
+        <Pressable onPress={handleClose} style={styles.closeButton} hitSlop={12} accessibilityRole="button" accessibilityLabel="Salir de la sesión">
           <Text style={styles.closeText}>✕</Text>
         </Pressable>
         <View style={styles.progressContainer}>
@@ -477,7 +420,7 @@ export default function StudyScreen() {
 
       {/* Answer Buttons - Only show for flashcard mode when flipped */}
       {!isTypingMode && (
-        <View style={styles.answersContainer}>
+        <View style={[styles.answersContainer, isShort && styles.answersContainerShort]}>
           {isFlipped ? (
             <AnswerButtons
               intervals={intervals}
@@ -492,21 +435,24 @@ export default function StudyScreen() {
         </View>
       )}
 
-      {/* Session Stats */}
-      <View style={styles.statsBar}>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{stats.correct}</Text>
-          <Text style={styles.statLabel}>✓ Bien</Text>
+      {/* Contadores de la sesión. En pantallas bajas se ocultan: el avance ya se ve
+          arriba y ese alto lo necesita la ficha. */}
+      {!isShort && (
+        <View style={styles.statsBar}>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{stats.correct}</Text>
+            <Text style={styles.statLabel}>✓ Bien</Text>
+          </View>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{stats.incorrect}</Text>
+            <Text style={styles.statLabel}>✗ Mal</Text>
+          </View>
+          <View style={styles.statItem}>
+            <Text style={styles.statValue}>{totalCards - currentIndex - 1}</Text>
+            <Text style={styles.statLabel}>Restantes</Text>
+          </View>
         </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{stats.incorrect}</Text>
-          <Text style={styles.statLabel}>✗ Mal</Text>
-        </View>
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{totalCards - currentIndex - 1}</Text>
-          <Text style={styles.statLabel}>Restantes</Text>
-        </View>
-      </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -596,6 +542,10 @@ const styles = StyleSheet.create({
     maxWidth: layout.studyMaxWidth,
     alignSelf: 'center',
   },
+  answersContainerShort: {
+    paddingVertical: spacing.md,
+    minHeight: 84,
+  },
   flipHint: {
     textAlign: 'center',
     fontSize: fontSize.md,
@@ -625,7 +575,6 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,

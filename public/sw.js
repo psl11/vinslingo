@@ -80,7 +80,11 @@ self.addEventListener('fetch', (event) => {
     if (cached) return cached;
     try {
       const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone());
+      // El hosting responde a cualquier ruta inexistente con index.html y un 200.
+      // Si es un asset de un build anterior, guardar ese HTML como si fuera el JS
+      // dejaría la app rota hasta borrar la caché.
+      const isHtml = (res.headers.get('content-type') || '').includes('text/html');
+      if (res.ok && !isHtml) cache.put(req, res.clone());
       return res;
     } catch {
       return cached || Response.error();

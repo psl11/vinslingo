@@ -37,7 +37,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective to describe "person". CREATE → CREATIVE.',
     explanation_es: 'Necesitamos un adjetivo para describir "person". CREATE → CREATIVE.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'explicación',
+    answer_es: 'creativo/a',
   },
   {
     id: 'wf_003',
@@ -48,7 +48,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"His ___" requires a noun. EXPLAIN → EXPLANATION.',
     explanation_es: '"His ___" requiere un sustantivo. EXPLAIN → EXPLANATION.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'decisión',
+    answer_es: 'explicación',
   },
   {
     id: 'wf_004',
@@ -59,7 +59,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective describing how the children felt. EXCITE → EXCITED (-ed for feelings).',
     explanation_es: 'Necesitamos un adjetivo sobre cómo se sentían. EXCITE → EXCITED (-ed para sentimientos).',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'felizmente',
+    answer_es: 'emocionado/a / ilusionado/a',
   },
   {
     id: 'wf_005',
@@ -81,7 +81,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'After "It is" we need an adjective. NECESSITY → NECESSARY.',
     explanation_es: 'Tras "It is" necesitamos un adjetivo. NECESSITY → NECESSARY.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'belleza / hermosura',
+    answer_es: 'necesario/a',
   },
   {
     id: 'wf_007',
@@ -92,7 +92,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb to modify "smiled". HAPPY → HAPPILY.',
     explanation_es: 'Necesitamos un adverbio para modificar "smiled". HAPPY → HAPPILY.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'relación',
+    answer_es: 'felizmente',
   },
   {
     id: 'wf_008',
@@ -103,7 +103,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"An important ___" requires a noun. DECIDE → DECISION.',
     explanation_es: '"An important ___" requiere un sustantivo. DECIDE → DECISION.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'reducción',
+    answer_es: 'decisión',
   },
   {
     id: 'wf_009',
@@ -114,7 +114,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'After "was absolutely" we need an adjective. BEAUTY → BEAUTIFUL.',
     explanation_es: 'Tras "was absolutely" necesitamos un adjetivo. BEAUTY → BEAUTIFUL.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'mejora / mejoramiento',
+    answer_es: 'hermoso/a / precioso/a',
   },
   {
     id: 'wf_010',
@@ -125,7 +125,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"A significant ___" needs a noun. IMPROVE → IMPROVEMENT.',
     explanation_es: '"A significant ___" necesita un sustantivo. IMPROVE → IMPROVEMENT.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'contribución',
+    answer_es: 'mejora',
   },
   // ── B2 (difficulty 2) ──
   {
@@ -137,7 +137,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective before "changes". SIGNIFY → SIGNIFICANT.',
     explanation_es: 'Necesitamos un adjetivo antes de "changes". SIGNIFY → SIGNIFICANT.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'fiable / de confianza',
+    answer_es: 'significativo/a / importante',
   },
   {
     id: 'wf_012',
@@ -170,7 +170,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb to modify "unclear". INCREDIBLE → INCREDIBLY.',
     explanation_es: 'Necesitamos un adverbio para modificar "unclear". INCREDIBLE → INCREDIBLY.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'significativo/a',
+    answer_es: 'increíblemente',
   },
   {
     id: 'wf_015',
@@ -192,7 +192,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective describing "worker". RELY → RELIABLE.',
     explanation_es: 'Necesitamos un adjetivo para describir "worker". RELY → RELIABLE.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'investigación',
+    answer_es: 'fiable / de confianza',
   },
   {
     id: 'wf_017',
@@ -203,7 +203,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"An ___" needs a noun. INVESTIGATE → INVESTIGATION.',
     explanation_es: '"An ___" necesita un sustantivo. INVESTIGATE → INVESTIGATION.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'profundamente',
+    answer_es: 'investigación',
   },
   {
     id: 'wf_018',
@@ -214,7 +214,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb to modify "looked". ANGER → ANGRILY.',
     explanation_es: 'Necesitamos un adverbio para modificar "looked". ANGER → ANGRILY.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'interpretación',
+    answer_es: 'con enfado / airadamente',
   },
   {
     id: 'wf_019',
@@ -225,7 +225,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective before "explanation". SCIENCE → SCIENTIFIC.',
     explanation_es: 'Necesitamos un adjetivo antes de "explanation". SCIENCE → SCIENTIFIC.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'infranqueable / intransitable',
+    answer_es: 'científico/a',
   },
   {
     id: 'wf_020',
@@ -236,7 +236,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'Context is negative (cancellation). FAVOUR → UNFAVOURABLE (un- + -able).',
     explanation_es: 'El contexto es negativo (cancelación). FAVOUR → UNFAVOURABLE (un- + -able).',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'emocionalmente',
+    answer_es: 'desfavorable',
   },
   // ── B2–C1 (difficulty 3) ──
   {
@@ -248,7 +248,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"Any ___" needs a noun. INVOLVE → INVOLVEMENT.',
     explanation_es: '"Any ___" necesita un sustantivo. INVOLVE → INVOLVEMENT.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'aterrador/a',
+    answer_es: 'implicación / participación',
   },
   {
     id: 'wf_022',
@@ -259,7 +259,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"Lacked ___" needs a noun. COHERE → COHERENCE.',
     explanation_es: '"Lacked ___" necesita un sustantivo. COHERE → COHERENCE.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'brillantemente',
+    answer_es: 'coherencia',
   },
   {
     id: 'wf_023',
@@ -270,7 +270,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb modifying "spoke". EMOTION → EMOTIONALLY.',
     explanation_es: 'Necesitamos un adverbio que modifique "spoke". EMOTION → EMOTIONALLY.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'ilegal',
+    answer_es: 'emocionalmente',
   },
   {
     id: 'wf_024',
@@ -292,7 +292,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective describing the activity. FRIGHT → FRIGHTENING (-ing for things that cause fear).',
     explanation_es: 'Necesitamos un adjetivo sobre la actividad. FRIGHT → FRIGHTENING (-ing para cosas que causan miedo).',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'necesario/a',
+    answer_es: 'aterrador/a',
   },
   {
     id: 'wf_026',
@@ -303,7 +303,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"A series of ___" requires a plural noun. REDUNDANT → REDUNDANCIES.',
     explanation_es: '"A series of ___" requiere un sustantivo plural. REDUNDANT → REDUNDANCIES.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'detallado/a',
+    answer_es: 'despidos (por reducción de plantilla)',
   },
   {
     id: 'wf_027',
@@ -314,7 +314,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb to intensify "disappointing". DEEP → DEEPLY.',
     explanation_es: 'Necesitamos un adverbio para intensificar "disappointing". DEEP → DEEPLY.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'coherencia',
+    answer_es: 'profundamente',
   },
   {
     id: 'wf_028',
@@ -325,7 +325,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"His ___" needs a noun. EXPERT → EXPERTISE.',
     explanation_es: '"His ___" necesita un sustantivo. EXPERT → EXPERTISE.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'desfavorable',
+    answer_es: 'pericia / conocimientos especializados',
   },
   {
     id: 'wf_029',
@@ -336,7 +336,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective before "action". DECIDE → DECISIVE.',
     explanation_es: 'Necesitamos un adjetivo antes de "action". DECIDE → DECISIVE.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'deshonestidad',
+    answer_es: 'decisivo/a',
   },
   {
     id: 'wf_030',
@@ -359,7 +359,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"His ___" needs a noun. CONTRIBUTE → CONTRIBUTION.',
     explanation_es: '"His ___" necesita un sustantivo. CONTRIBUTE → CONTRIBUTION.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'habilidad / capacidad',
+    answer_es: 'contribución / aportación',
   },
   {
     id: 'wf_032',
@@ -370,7 +370,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'Context is negative (leaving without saying goodbye). POLITE → IMPOLITE (prefix im-).',
     explanation_es: 'El contexto es negativo. POLITE → IMPOLITE (prefijo im-).',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'enojado/a / con enfado',
+    answer_es: 'maleducado/a / descortés',
   },
   {
     id: 'wf_033',
@@ -392,7 +392,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb modifying "handled". PROFESSION → PROFESSIONALLY.',
     explanation_es: 'Necesitamos un adverbio que modifique "handled". PROFESSION → PROFESSIONALLY.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'completo/a / exhaustivo/a',
+    answer_es: 'profesionalmente',
   },
   {
     id: 'wf_035',
@@ -403,7 +403,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"A sudden ___" needs a noun. REDUCE → REDUCTION.',
     explanation_es: '"A sudden ___" necesita un sustantivo. REDUCE → REDUCTION.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'descuidado/a / en mal estado',
+    answer_es: 'reducción',
   },
   {
     id: 'wf_036',
@@ -414,7 +414,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"Great ___" needs a noun. ENTHUSIASTIC → ENTHUSIASM.',
     explanation_es: '"Great ___" necesita un sustantivo. ENTHUSIASTIC → ENTHUSIASM.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'confidencial',
+    answer_es: 'entusiasmo',
   },
   {
     id: 'wf_037',
@@ -425,7 +425,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb to modify "bad". SURPRISE → SURPRISINGLY.',
     explanation_es: 'Necesitamos un adverbio para modificar "bad". SURPRISE → SURPRISINGLY.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'decisivo/a',
+    answer_es: 'sorprendentemente',
   },
   {
     id: 'wf_038',
@@ -436,7 +436,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'Context is negative (driving without seatbelt). LEGAL → ILLEGAL (prefix il-).',
     explanation_es: 'Contexto negativo (conducir sin cinturón). LEGAL → ILLEGAL (prefijo il-).',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'insatisfacción',
+    answer_es: 'ilegal',
   },
   {
     id: 'wf_039',
@@ -447,7 +447,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'Context is negative ("her ___ with"). SATISFY → DISSATISFACTION (dis- + noun).',
     explanation_es: 'Contexto negativo. SATISFY → DISSATISFACTION (dis- + sustantivo).',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'redundancias / despidos',
+    answer_es: 'insatisfacción',
   },
   {
     id: 'wf_040',
@@ -458,7 +458,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"State of ___" needs a noun. Negative context → REPAIR → DISREPAIR.',
     explanation_es: '"State of ___" necesita sustantivo. Contexto negativo → REPAIR → DISREPAIR.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'implicación / participación',
+    answer_es: 'mal estado / abandono',
   },
   {
     id: 'wf_041',
@@ -480,7 +480,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb modifying "acted". HONEST → HONESTLY.',
     explanation_es: 'Necesitamos un adverbio que modifique "acted". HONEST → HONESTLY.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'modernizar',
+    answer_es: 'sinceramente / honestamente',
   },
   {
     id: 'wf_043',
@@ -491,7 +491,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"The ___" needs a noun. RELATE → RELATIONSHIP.',
     explanation_es: '"The ___" necesita un sustantivo. RELATE → RELATIONSHIP.',
     cefr_level: 'B1', category: 'word_formation', difficulty: 1,
-    answer_es: 'entusiasmo',
+    answer_es: 'relación',
   },
   {
     id: 'wf_044',
@@ -502,7 +502,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective before "introduction". COMPREHEND → COMPREHENSIVE.',
     explanation_es: 'Necesitamos un adjetivo antes de "introduction". COMPREHEND → COMPREHENSIVE.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'increíblemente',
+    answer_es: 'completo/a / exhaustivo/a',
   },
   {
     id: 'wf_045',
@@ -513,7 +513,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adjective before "account". DETAIL → DETAILED.',
     explanation_es: 'Necesitamos un adjetivo antes de "account". DETAIL → DETAILED.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'aislado/a',
+    answer_es: 'detallado/a',
   },
   {
     id: 'wf_046',
@@ -524,7 +524,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"His ___" needs a noun. INTERPRET → INTERPRETATION.',
     explanation_es: '"His ___" necesita un sustantivo. INTERPRET → INTERPRETATION.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'emocionado/a',
+    answer_es: 'interpretación',
   },
   {
     id: 'wf_047',
@@ -535,7 +535,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'Negative context (after heavy rain → can\'t use it). PASS → IMPASSABLE.',
     explanation_es: 'Contexto negativo (tras lluvia fuerte). PASS → IMPASSABLE.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'sorprendentemente',
+    answer_es: 'intransitable',
   },
   {
     id: 'wf_048',
@@ -546,7 +546,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'After "need to" we need a verb. MODERN → MODERNISE.',
     explanation_es: 'Después de "need to" necesitamos un verbo. MODERN → MODERNISE.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'debilidades',
+    answer_es: 'modernizar',
   },
   {
     id: 'wf_049',
@@ -557,7 +557,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: '"Remarkable ___" needs a noun. LEAD → LEADERSHIP.',
     explanation_es: '"Remarkable ___" necesita un sustantivo. LEAD → LEADERSHIP.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'eliminar',
+    answer_es: 'liderazgo',
   },
   {
     id: 'wf_050',
@@ -568,7 +568,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'We need an adverb to modify "binding". LEGAL → LEGALLY.',
     explanation_es: 'Necesitamos un adverbio para modificar "binding". LEGAL → LEGALLY.',
     cefr_level: 'B2', category: 'word_formation', difficulty: 2,
-    answer_es: 'maleducado/a / descortés',
+    answer_es: 'legalmente',
   },
   {
     id: 'wf_051',
@@ -579,7 +579,7 @@ export const WORD_FORMATION_EXERCISES: WordFormationSeedItem[] = [
     explanation: 'Negative context (shocked). Needs a noun. HONEST → DISHONESTY.',
     explanation_es: 'Contexto negativo (impactó). Necesita sustantivo. HONEST → DISHONESTY.',
     cefr_level: 'C1', category: 'word_formation', difficulty: 3,
-    answer_es: 'pericia / experiencia',
+    answer_es: 'falta de honradez / deshonestidad',
   },
   {
     id: 'wf_052',

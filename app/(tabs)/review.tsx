@@ -3,20 +3,10 @@ import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-nat
 import { PressableScale } from '../../components/ui/PressableScale';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
+import { useSettingsStore } from '../../stores/useSettingsStore';
+import type { ReviewStats } from '../../lib/services/progressService';
 import { colors, radius, spacing, fontSize, fontWeight } from '../../constants/theme';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
-
-interface ReviewStats {
-  dueToday: number;
-  overdue: number;
-  newToday: number;
-  learned: number;
-}
-
-interface CambridgeMistakeStats {
-  count: number;
-}
 
 const CATEGORIES = [
   { id: 'all', label: 'Todo', emoji: '📚' },
@@ -30,6 +20,7 @@ const CATEGORIES = [
   { id: 'collocation', label: 'Collocations', emoji: '🧩' },
   { id: 'british_slang', label: 'Slang UK', emoji: '🇬🇧' },
   { id: 'american_slang', label: 'Slang US', emoji: '🇺🇸' },
+  { id: 'colloquial', label: 'Coloquial', emoji: '🗣️' },
 ];
 
 export default function ReviewScreen() {
@@ -37,8 +28,7 @@ export default function ReviewScreen() {
   // Márgenes seguros + ancho máximo: ver hooks/useResponsiveLayout.ts.
   const { screenContent } = useResponsiveLayout();
   const [reviewStats, setReviewStats] = useState<ReviewStats>({
-    dueToday: 0,
-    overdue: 0,
+    dueByCategory: {},
     newToday: 0,
     learned: 0,
   });
@@ -57,7 +47,8 @@ export default function ReviewScreen() {
     try {
       setIsLoading(true);
       const { getReviewStats } = await import('../../lib/services/progressService');
-      const stats = await getReviewStats();
+      // getState: este efecto se crea una vez y los niveles se cambian en Perfil.
+      const stats = await getReviewStats(useSettingsStore.getState().selectedCEFRLevels);
       setReviewStats(stats);
     } catch (error) {
       console.error('Error loading review stats:', error);
@@ -99,6 +90,15 @@ export default function ReviewScreen() {
     }
   };
 
+  // Las cifras responden a los filtros: lo que se ve es lo que saldrá al empezar.
+  const pending = Object.entries(reviewStats.dueByCategory)
+    .filter(([cat]) => selectedCategories.includes('all') || selectedCategories.includes(cat))
+    .reduce((sum, [, n]) => ({ due: sum.due + n.due, overdue: sum.overdue + n.overdue }), {
+      due: 0,
+      overdue: 0,
+    });
+  const nothingDue = pending.due === 0;
+
   const handleStartReview = (typingMode = false) => {
     const cats = selectedCategories.includes('all') 
       ? undefined 
@@ -122,18 +122,20 @@ export default function ReviewScreen() {
       {/* Due Cards Summary */}
       <Card style={styles.summaryCard}>
         {isLoading ? (
-          <ActivityIndicator size="large" color="#4F46E5" style={{ marginVertical: 40 }} />
+          <ActivityIndicator size="large" color={colors.primary} style={{ marginVertical: 40 }} />
         ) : (
           <>
             <View style={styles.dueContainer}>
               <View style={styles.dueMain}>
-                <Text style={styles.dueNumber}>{reviewStats.dueToday}</Text>
-                <Text style={styles.dueLabel}>tarjetas para hoy</Text>
+                <Text style={styles.dueNumber}>{pending.due}</Text>
+                <Text style={styles.dueLabel}>
+                  {nothingDue ? 'Todo al día 🎉' : pending.due === 1 ? 'tarjeta para hoy' : 'tarjetas para hoy'}
+                </Text>
               </View>
-              {reviewStats.overdue > 0 && (
+              {pending.overdue > 0 && (
                 <View style={styles.overdueTag}>
                   <Text style={styles.overdueText}>
-                    +{reviewStats.overdue} atrasadas
+                    +{pending.overdue} {pending.overdue === 1 ? 'atrasada' : 'atrasadas'}
                   </Text>
                 </View>
               )}
@@ -150,6 +152,7 @@ export default function ReviewScreen() {
                       styles.categoryChip,
                       selectedCategories.includes(cat.id) && styles.categoryChipSelected,
                     ]}
+                    selected={selectedCategories.includes(cat.id)}
                     onPress={() => toggleCategory(cat.id)}
                   >
                     <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
@@ -166,14 +169,20 @@ export default function ReviewScreen() {
 
             <View style={styles.reviewModeButtons}>
               <PressableScale
-                style={styles.reviewModeButton}
+                style={[styles.reviewModeButton, nothingDue && styles.reviewModeButtonDisabled]}
+                disabled={nothingDue}
                 onPress={() => handleStartReview(false)}
               >
                 <Text style={styles.reviewModeEmoji}>🃏</Text>
                 <Text style={styles.reviewModeText}>Tarjetas</Text>
               </PressableScale>
               <PressableScale
-                style={[styles.reviewModeButton, styles.reviewModeButtonTyping]}
+                style={[
+                  styles.reviewModeButton,
+                  styles.reviewModeButtonTyping,
+                  nothingDue && styles.reviewModeButtonDisabled,
+                ]}
+                disabled={nothingDue}
                 onPress={() => handleStartReview(true)}
               >
                 <Text style={styles.reviewModeEmoji}>✏️</Text>
@@ -200,13 +209,13 @@ export default function ReviewScreen() {
 
         <Card style={styles.statCard}>
           <Text style={styles.statEmoji}>⏰</Text>
-          <Text style={styles.statValue}>{reviewStats.overdue}</Text>
+          <Text style={styles.statValue}>{pending.overdue}</Text>
           <Text style={styles.statLabel}>Atrasadas</Text>
         </Card>
 
         <Card style={styles.statCard}>
           <Text style={styles.statEmoji}>✅</Text>
-          <Text style={styles.statValue}>{reviewStats.dueToday}</Text>
+          <Text style={styles.statValue}>{pending.due}</Text>
           <Text style={styles.statLabel}>Pendientes</Text>
         </Card>
       </View>
@@ -236,7 +245,7 @@ export default function ReviewScreen() {
             styles.mistakesButtonText,
             mistakeCount === 0 && styles.mistakesButtonTextDisabled,
           ]}>
-            {mistakeCount > 0 ? `Repasar ${mistakeCount} errores` : 'Sin errores pendientes'}
+            {mistakeCount > 0 ? `Repasar ${mistakeCount} ${mistakeCount === 1 ? 'error' : 'errores'}` : 'Sin errores pendientes'}
           </Text>
         </PressableScale>
       </Card>
@@ -403,6 +412,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
+  },
+  reviewModeButtonDisabled: {
+    opacity: 0.4,
   },
   reviewModeButtonTyping: {
     backgroundColor: colors.warning,

@@ -8,6 +8,7 @@ import { OPEN_CLOZE_EXERCISES } from './openClozeSeed';
 import { OFFICIAL_CAMBRIDGE_EXERCISES } from './officialCambridgeSeed';
 import { PHRASAL_VERB_PARTICLES } from './phrasalVerbParticleSeed';
 import { createQueue } from '../utils/queue';
+import { dedupeUserVocabulary } from './dedupeUserVocabulary';
 
 let db: SQLite.SQLiteDatabase | null = null;
 let dbReady: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -234,6 +235,16 @@ async function runMigrations(): Promise<void> {
     console.log('FSRS migration check:', error);
   }
 
+  // Una fila de progreso por palabra (va después de añadir las columnas FSRS, que
+  // usa para decidir cuál conservar). Si falla, la app sigue y lo reintenta en el
+  // próximo arranque: nada depende de que el índice exista.
+  try {
+    const removed = await dedupeUserVocabulary(db);
+    if (removed > 0) console.log(`✅ Progreso duplicado fusionado: ${removed} filas`);
+  } catch (error) {
+    console.log('user_vocabulary dedupe:', error);
+  }
+
   // Migrate gap_fill_exercises: add base_word and context_sentence columns
   try {
     const gfCols = await db.getAllAsync<{ name: string }>(
@@ -252,6 +263,10 @@ async function runMigrations(): Promise<void> {
     if (!gfColNames.includes('answer_es')) {
       await db.execAsync('ALTER TABLE gap_fill_exercises ADD COLUMN answer_es TEXT');
     }
+    const ugCols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(user_gap_fill)');
+    if (!ugCols.some((c) => c.name === 'last_correct')) {
+      await db.execAsync('ALTER TABLE user_gap_fill ADD COLUMN last_correct INTEGER');
+    }
   } catch (error) {
     console.log('Gap-fill migration check:', error);
   }
@@ -261,7 +276,7 @@ async function runMigrations(): Promise<void> {
 // *Seed.ts para que los dispositivos ya instalados re-siembren los ejercicios.
 // (Con el mecanismo anterior de INSERT OR IGNORE + check de recuento, las
 // correcciones de contenido nunca llegaban a instalaciones existentes.)
-const SEED_VERSION = 5;
+const SEED_VERSION = 6;
 
 async function seedGapFillExercises(): Promise<void> {
   if (!db) return;

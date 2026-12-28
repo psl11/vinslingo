@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { localDateString, localYesterdayString } from '../lib/services/progressLogic';
+import {
+  latestDateString,
+  localDateString,
+  localYesterdayString,
+  visibleStreak,
+} from '../lib/services/progressLogic';
 
 interface UserProfile {
   id: string;
@@ -28,6 +33,9 @@ interface UserState {
   todayMinutes: number;
   todayCardsStudied: number;
   lastStudyDate: string | null;
+  // Último día estudiado según el servidor (cualquier dispositivo). Aparte de
+  // lastStudyDate, que también decide cuándo se reinician las cifras de hoy.
+  remoteLastStudyDate: string | null;
   
   // Acciones
   setProfile: (profile: UserProfile) => void;
@@ -40,6 +48,7 @@ interface UserState {
   addCardsStudied: (count: number) => void;
   checkAndUpdateStreak: () => void;
   resetIfNewDay: () => void;
+  setRemoteLastStudyDate: (date: string | null) => void;
   
   // Getters
   getCurrentLevel: () => { level: number; title: string; progress: number };
@@ -60,6 +69,19 @@ function getTodayDateString(): string {
   return localDateString();
 }
 
+// Cifras de hoy sobre las que sumar. En un día nuevo empiezan TODAS de cero a la
+// vez: si cada acción reiniciara solo la suya, la primera marcaría el día como
+// empezado y las otras sumarían sobre lo de ayer.
+function todayTotals(
+  state: Pick<UserState, 'todayXp' | 'todayMinutes' | 'todayCardsStudied' | 'lastStudyDate'>
+) {
+  const today = getTodayDateString();
+  const { todayXp, todayMinutes, todayCardsStudied, lastStudyDate } = state;
+  return lastStudyDate === today
+    ? { todayXp, todayMinutes, todayCardsStudied, lastStudyDate }
+    : { todayXp: 0, todayMinutes: 0, todayCardsStudied: 0, lastStudyDate: today };
+}
+
 export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
@@ -71,6 +93,7 @@ export const useUserStore = create<UserState>()(
       todayMinutes: 0,
       todayCardsStudied: 0,
       lastStudyDate: null,
+      remoteLastStudyDate: null,
 
       setProfile: (profile) => {
         set({ profile, isAuthenticated: true, isLoading: false });
@@ -91,47 +114,35 @@ export const useUserStore = create<UserState>()(
           todayXp: 0,
           todayMinutes: 0,
           todayCardsStudied: 0,
+          remoteLastStudyDate: null,
         });
       },
 
-      addXp: (amount) => {
-        const today = getTodayDateString();
-        const state = get();
-        
-        // Reset si es un nuevo día
-        const isNewDay = state.lastStudyDate !== today;
-        
-        set({
-          todayXp: isNewDay ? amount : state.todayXp + amount,
-          lastStudyDate: today,
-          profile: state.profile ? {
-            ...state.profile,
-            totalXp: state.profile.totalXp + amount,
-          } : null,
-        });
-      },
+      setRemoteLastStudyDate: (date) => set({ remoteLastStudyDate: date }),
 
-      addStudyTime: (minutes) => {
-        const today = getTodayDateString();
-        const state = get();
-        const isNewDay = state.lastStudyDate !== today;
-        
-        set({
-          todayMinutes: isNewDay ? minutes : state.todayMinutes + minutes,
-          lastStudyDate: today,
-        });
-      },
+      addXp: (amount) =>
+        set((state) => {
+          const today = todayTotals(state);
+          return {
+            ...today,
+            todayXp: today.todayXp + amount,
+            profile: state.profile
+              ? { ...state.profile, totalXp: state.profile.totalXp + amount }
+              : null,
+          };
+        }),
 
-      addCardsStudied: (count) => {
-        const today = getTodayDateString();
-        const state = get();
-        const isNewDay = state.lastStudyDate !== today;
-        
-        set({
-          todayCardsStudied: isNewDay ? count : state.todayCardsStudied + count,
-          lastStudyDate: today,
-        });
-      },
+      addStudyTime: (minutes) =>
+        set((state) => {
+          const today = todayTotals(state);
+          return { ...today, todayMinutes: today.todayMinutes + minutes };
+        }),
+
+      addCardsStudied: (count) =>
+        set((state) => {
+          const today = todayTotals(state);
+          return { ...today, todayCardsStudied: today.todayCardsStudied + count };
+        }),
 
       resetIfNewDay: () => {
         const state = get();
@@ -139,18 +150,17 @@ export const useUserStore = create<UserState>()(
         
         if (state.lastStudyDate === today) return;
         
-        const yesterdayStr = localYesterdayString();
-        
         const updates: Partial<UserState> = {
           todayXp: 0,
           todayMinutes: 0,
           todayCardsStudied: 0,
         };
         
-        if (state.profile && state.lastStudyDate !== yesterdayStr) {
+        if (state.profile) {
+          const lastStudy = latestDateString(state.lastStudyDate, state.remoteLastStudyDate);
           updates.profile = {
             ...state.profile,
-            currentStreak: 0,
+            currentStreak: visibleStreak(state.profile.currentStreak, lastStudy),
           };
         }
         
@@ -163,12 +173,13 @@ export const useUserStore = create<UserState>()(
         
         const today = getTodayDateString();
         const yesterdayStr = localYesterdayString();
+        const lastStudy = latestDateString(state.lastStudyDate, state.remoteLastStudyDate);
         
         let newStreak = state.profile.currentStreak;
         
-        if (state.lastStudyDate === today) {
+        if (lastStudy === today) {
           // Ya estudió hoy, no cambiar streak
-        } else if (state.lastStudyDate === yesterdayStr) {
+        } else if (lastStudy === yesterdayStr) {
           // Estudió ayer, incrementar streak
           newStreak = state.profile.currentStreak + 1;
         } else {

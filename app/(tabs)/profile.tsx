@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { confirmAction } from '../../lib/utils/confirm';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useUserStore } from '../../stores/useUserStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAuth } from '../../hooks/useAuth';
@@ -22,7 +22,6 @@ interface UserProgress {
 }
 
 export default function ProfileScreen() {
-  const router = useRouter();
   // Márgenes seguros + ancho máximo: ver hooks/useResponsiveLayout.ts.
   const { screenContent } = useResponsiveLayout();
   const { profile, getCurrentLevel, setProfile } = useUserStore();
@@ -130,7 +129,7 @@ export default function ProfileScreen() {
       <Card style={styles.statsCard}>
         <Text style={styles.sectionTitle}>Estadísticas</Text>
         {isLoading ? (
-          <ActivityIndicator size="small" color="#4F46E5" style={{ marginVertical: 20 }} />
+          <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 20 }} />
         ) : (
           <>
             <View style={styles.statsRow}>
@@ -168,19 +167,19 @@ export default function ProfileScreen() {
       <Card style={styles.settingsCard}>
         <Text style={styles.sectionTitle}>Configuración</Text>
         
-        <Pressable style={styles.settingRow} onPress={cycleDailyGoal}>
+        <Pressable accessibilityRole="button" style={styles.settingRow} onPress={cycleDailyGoal}>
           <Text style={styles.settingLabel}>Meta diaria</Text>
           <Text style={styles.settingValue}>{dailyGoalMinutes} min ›</Text>
         </Pressable>
 
-        <Pressable style={styles.settingRow} onPress={toggleSound}>
+        <Pressable accessibilityRole="switch" aria-checked={soundEnabled} accessibilityLabel="Sonido" style={styles.settingRow} onPress={toggleSound}>
           <Text style={styles.settingLabel}>Sonido</Text>
           <Text style={styles.settingToggle}>
             {soundEnabled ? '🔊' : '🔇'}
           </Text>
         </Pressable>
 
-        <Pressable style={styles.settingRow} onPress={toggleHaptics}>
+        <Pressable accessibilityRole="switch" aria-checked={hapticsEnabled} accessibilityLabel="Vibración" style={styles.settingRow} onPress={toggleHaptics}>
           <Text style={styles.settingLabel}>Vibración</Text>
           <Text style={styles.settingToggle}>
             {hapticsEnabled ? '📳' : '📴'}
@@ -193,6 +192,8 @@ export default function ProfileScreen() {
             {(['A1', 'A2', 'B1', 'B2', 'C1'] as const).map((level) => (
               <Pressable
                 key={level}
+                accessibilityRole="checkbox"
+                aria-checked={selectedCEFRLevels.includes(level)}
                 style={[
                   styles.cefrButton,
                   selectedCEFRLevels.includes(level) && styles.cefrButtonSelected,
@@ -239,7 +240,7 @@ export default function ProfileScreen() {
       )}
 
       {/* Sign Out */}
-      <Pressable style={styles.signOutButton} onPress={handleSignOut}>
+      <Pressable accessibilityRole="button" style={styles.signOutButton} onPress={handleSignOut}>
         <Text style={styles.signOutText}>🚪 Cerrar Sesión</Text>
       </Pressable>
 

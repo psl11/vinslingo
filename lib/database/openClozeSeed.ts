@@ -217,7 +217,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: '"Very little" = almost nothing (with uncountable nouns / abstract meaning).',
     explanation_es: '"Very little" = casi nada (con sustantivos incontables / sentido abstracto).',
     cefr_level: 'B2', category: 'open_cloze', difficulty: 2,
-    answer_es: 'incluso',
+    answer_es: 'poco',
   },
   {
     id: 'oc_019',
@@ -227,7 +227,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: '"None of" = not one / zero. Followed by "of the + plural noun".',
     explanation_es: '"None of" = ninguno. Seguido de "of the + sustantivo plural".',
     cefr_level: 'B1', category: 'open_cloze', difficulty: 1,
-    answer_es: 'debería (inversión formal)',
+    answer_es: 'ninguno/a',
   },
   {
     id: 'oc_020',
@@ -237,7 +237,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: 'Comparison structure: "twice AS much AS" = el doble que.',
     explanation_es: 'Estructura comparativa: "twice AS much AS" = el doble que.',
     cefr_level: 'B2', category: 'open_cloze', difficulty: 2,
-    answer_es: 'como / tan',
+    answer_es: '(el doble) que',
   },
 
   // ═══════════════════════════════════════
@@ -251,7 +251,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: 'After "it was" in a cleft sentence, use subject pronoun: "It was he who...".',
     explanation_es: 'Tras "it was" en una oración hendida, pronombre sujeto: "It was he who...".',
     cefr_level: 'B2', category: 'open_cloze', difficulty: 2,
-    answer_es: 'yo mismo/a',
+    answer_es: 'él',
   },
   {
     id: 'oc_022',
@@ -261,7 +261,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: 'Reflexive pronoun: subject and object are the same person → "myself".',
     explanation_es: 'Pronombre reflexivo: sujeto y objeto son la misma persona → "myself".',
     cefr_level: 'B1', category: 'open_cloze', difficulty: 1,
-    answer_es: 'mejor',
+    answer_es: 'me (a mí mismo/a)',
   },
 
   // ═══════════════════════════════════════
@@ -275,7 +275,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: '"Look after" = take care of.',
     explanation_es: '"Look after" = cuidar de.',
     cefr_level: 'B1', category: 'open_cloze', difficulty: 1,
-    answer_es: 'bien',
+    answer_es: 'cuidar de (look after)',
   },
   {
     id: 'oc_024',
@@ -285,7 +285,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: '"Come across" = find by chance.',
     explanation_es: '"Come across" = encontrar por casualidad.',
     cefr_level: 'B2', category: 'open_cloze', difficulty: 2,
-    answer_es: 'hasta',
+    answer_es: 'encontrarse con (come across)',
   },
   {
     id: 'oc_025',
@@ -295,7 +295,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: '"Put off" = postpone.',
     explanation_es: '"Put off" = posponer.',
     cefr_level: 'B2', category: 'open_cloze', difficulty: 2,
-    answer_es: 'después de',
+    answer_es: 'aplazar (put off)',
   },
 
   // ═══════════════════════════════════════
@@ -349,7 +349,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: '"Had already + pp" = past perfect emphasising the action was completed before another past event.',
     explanation_es: '"Had already + pp" = pluscuamperfecto enfatizando que la acción ya había ocurrido.',
     cefr_level: 'B1', category: 'open_cloze', difficulty: 1,
-    answer_es: 'él (formal, sujeto)',
+    answer_es: 'ya',
   },
 
   // ═══════════════════════════════════════
@@ -433,7 +433,7 @@ export const OPEN_CLOZE_EXERCISES: OpenClozeSeedItem[] = [
     explanation: '"Would rather + subject + past simple" for preferences about other people\'s actions.',
     explanation_es: '"Would rather + sujeto + pasado simple" para preferencias sobre acciones de otros.',
     cefr_level: 'C1', category: 'open_cloze', difficulty: 3,
-    answer_es: 'a pesar de',
+    answer_es: "no (I would rather you didn't)",
   },
   {
     id: 'oc_039',

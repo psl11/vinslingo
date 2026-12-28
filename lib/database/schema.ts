@@ -68,6 +68,7 @@ export const LOCAL_SCHEMA = `
   );
 
   -- Índices para user_vocabulary
+  -- El índice único por vocabulary_id se crea en dedupeUserVocabulary.ts, no aquí.
   CREATE INDEX IF NOT EXISTS idx_user_vocab_review ON user_vocabulary(next_review_at);
   CREATE INDEX IF NOT EXISTS idx_user_vocab_mastery ON user_vocabulary(mastery_level);
   CREATE INDEX IF NOT EXISTS idx_user_vocab_sync ON user_vocabulary(needs_sync);
@@ -169,6 +170,7 @@ export const LOCAL_SCHEMA = `
     times_correct INTEGER DEFAULT 0,
     times_incorrect INTEGER DEFAULT 0,
     last_attempted_at INTEGER,
+    last_correct INTEGER, -- último intento: 1 acierto, 0 fallo
     FOREIGN KEY (exercise_id) REFERENCES gap_fill_exercises(id)
   );
 

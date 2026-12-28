@@ -15,6 +15,7 @@ import { VocabResultCard, VocabResultItem } from '../components/vocabulary/Vocab
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { colors, radius, spacing, fontSize, fontWeight } from '../constants/theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
+import { goBack } from '../lib/utils/navigation';
 
 const CARD_COUNT_OPTIONS = [5, 10, 15, 20];
 type Scope = 'all' | 'notmastered';
@@ -85,7 +86,7 @@ export default function FailedWordsScreen() {
       <View style={screenColumn}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable accessibilityRole="button" onPress={goBack} style={styles.backBtn} hitSlop={12}>
             <Text style={styles.backBtnText}>← Volver</Text>
           </Pressable>
           <Text style={styles.title}>🔥 Palabras más falladas</Text>
@@ -184,7 +185,7 @@ export default function FailedWordsScreen() {
         {/* Listado */}
         {isLoading ? (
           <View style={styles.centered}>
-            <ActivityIndicator size="large" color="#4F46E5" />
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
         ) : words.length > 0 ? (
           <FlatList

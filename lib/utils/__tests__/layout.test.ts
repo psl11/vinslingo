@@ -38,6 +38,14 @@ describe('computeLayout', () => {
   });
 });
 
+describe('isShort', () => {
+  it('las dos pantallas del Duo son bajas; un iPhone normal no', () => {
+    expect(computeLayout(380, 678).isShort).toBe(true);
+    expect(computeLayout(810, 626).isShort).toBe(true);
+    expect(computeLayout(393, 793).isShort).toBe(false);
+  });
+});
+
 describe('computeTabBar', () => {
   it('sin margen seguro mantiene el alto de siempre (78) y su relleno', () => {
     expect(computeTabBar(0, false)).toEqual({ height: 78, paddingTop: 8, paddingBottom: 14 });

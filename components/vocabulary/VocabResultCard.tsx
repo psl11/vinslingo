@@ -47,9 +47,9 @@ const CATEGORY_LABELS: Record<string, string> = {
 export function getMasteryInfo(level?: number): { label: string; color: string; bg: string } {
   if (level === undefined || level === null) return { label: 'Nueva', color: '#6B7280', bg: '#F3F4F6' };
   if (level === 0) return { label: 'Vista', color: '#6B7280', bg: '#F3F4F6' };
-  if (level === 1) return { label: 'Aprendiendo', color: '#F59E0B', bg: '#FEF3C7' };
-  if (level === 2) return { label: 'Repasando', color: '#3B82F6', bg: '#DBEAFE' };
-  return { label: 'Dominada', color: '#22C55E', bg: '#DCFCE7' };
+  if (level === 1) return { label: 'Aprendiendo', color: colors.warningText, bg: colors.warningSurface };
+  if (level === 2) return { label: 'Repasando', color: '#1D4ED8', bg: colors.infoSurface };
+  return { label: 'Dominada', color: colors.successText, bg: '#DCFCE7' };
 }
 
 interface VocabResultCardProps {
@@ -67,7 +67,7 @@ export function VocabResultCard({ item, expanded, onToggle, headerBadge }: Vocab
   const isMultiSense = analyzeTranslation(item.translation).kind === 'senses';
 
   return (
-    <Pressable onPress={onToggle} style={styles.resultItem}>
+    <Pressable onPress={onToggle} style={styles.resultItem} accessibilityRole="button" aria-expanded={expanded}>
       <View style={styles.resultHeader}>
         <View style={styles.resultMain}>
           <Text style={styles.wordText}>{item.word}</Text>

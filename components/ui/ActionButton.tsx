@@ -15,6 +15,7 @@ interface ActionButtonProps {
   /** Color del spinner: usa el del texto del botón (onPrimary en los rellenos). */
   spinnerColor?: string;
   disabled?: boolean;
+  accessibilityLabel?: string;
   /** Para acciones que NAVEGAN: el spinner se queda puesto hasta que la pantalla
    *  cambia (si se quitara al instante, el botón parecería no haber hecho nada
    *  durante el tiempo que tarda en montarse la pantalla destino). */
@@ -37,6 +38,7 @@ export function ActionButton({
   contentStyle,
   spinnerColor = colors.onPrimary,
   disabled,
+  accessibilityLabel,
   keepPendingUntilUnmount,
 }: ActionButtonProps) {
   const [pending, setPending] = useState(false);
@@ -56,7 +58,7 @@ export function ActionButton({
   };
 
   return (
-    <PressableScale style={style} onPress={handlePress} disabled={disabled || pending}>
+    <PressableScale style={style} onPress={handlePress} disabled={disabled || pending} accessibilityLabel={accessibilityLabel}>
       <View style={[contentStyle, pending && styles.hidden]}>{children}</View>
       {pending && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">

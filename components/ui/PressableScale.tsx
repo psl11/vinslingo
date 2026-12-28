@@ -11,6 +11,10 @@ interface PressableScaleProps {
   // sobre el propio botón, sin envoltorios, así es un drop-in sin tocar layout.
   style?: StyleProp<ViewStyle>;
   scaleTo?: number;
+  /** Obligatorio si el contenido es solo un icono o emoji. */
+  accessibilityLabel?: string;
+  /** Para chips y opciones: si está elegido (lo anuncia el lector de pantalla). */
+  selected?: boolean;
   children: React.ReactNode;
 }
 
@@ -22,6 +26,8 @@ export function PressableScale({
   disabled,
   style,
   scaleTo = 0.96,
+  accessibilityLabel,
+  selected,
   children,
 }: PressableScaleProps) {
   const scale = useRef(new Animated.Value(1)).current;
@@ -41,6 +47,9 @@ export function PressableScale({
     <AnimatedPressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
+      aria-checked={selected}
+      accessibilityLabel={accessibilityLabel}
       onPressIn={() => !disabled && animateTo(scaleTo)}
       onPressOut={() => animateTo(1)}
       style={[style, { transform: [{ scale }] }]}

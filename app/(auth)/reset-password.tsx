@@ -79,7 +79,7 @@ export default function ResetPasswordScreen() {
             <Text style={styles.title}>Contraseña actualizada</Text>
             <Text style={styles.subtitle}>Ya puedes seguir aprendiendo.</Text>
           </View>
-          <Pressable style={styles.button} onPress={() => router.replace('/(tabs)')}>
+          <Pressable accessibilityRole="button" style={styles.button} onPress={() => router.replace('/(tabs)')}>
             <Text style={styles.buttonText}>Ir a la app</Text>
           </Pressable>
         </View>
@@ -105,8 +105,9 @@ export default function ResetPasswordScreen() {
             <TextInput
               style={[styles.input, webInputReset]}
               placeholder="••••••••"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               secureTextEntry
+              autoComplete="new-password"
               value={password}
               onChangeText={setPassword}
             />
@@ -117,8 +118,9 @@ export default function ResetPasswordScreen() {
             <TextInput
               style={[styles.input, webInputReset]}
               placeholder="••••••••"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               secureTextEntry
+              autoComplete="new-password"
               value={confirm}
               onChangeText={setConfirm}
             />
@@ -130,13 +132,13 @@ export default function ResetPasswordScreen() {
             </View>
           ) : null}
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.button, isSaving && styles.buttonDisabled]}
             onPress={handleSave}
             disabled={isSaving}
           >
             {isSaving ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={styles.buttonText}>Guardar contraseña</Text>
             )}

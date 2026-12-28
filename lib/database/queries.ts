@@ -1,9 +1,7 @@
-import { runQuery, runStatement, getOne, withTransaction } from './client';
+import { runQuery, runStatement, getOne } from './client';
 import { generateUUID } from '../utils/uuid';
 import { calculateMasteryLevel } from '../services/progressLogic';
 import type { PersistedFsrsState, ReviewLogRow } from '../srs/fsrs';
-
-export { calculateMasteryLevel };
 
 // ============================================
 // VOCABULARY QUERIES
@@ -32,72 +30,6 @@ export interface VocabularyItem {
   anchor_year?: number;
   formal_synonym?: string;
   separability?: string;
-}
-
-export async function getVocabularyByLevel(cefrLevel: string): Promise<VocabularyItem[]> {
-  return runQuery<VocabularyItem>(
-    'SELECT * FROM vocabulary WHERE cefr_level = ? ORDER BY frequency_rank',
-    [cefrLevel]
-  );
-}
-
-export async function getVocabularyByCategory(category: string, cefrLevels?: string[]): Promise<VocabularyItem[]> {
-  if (cefrLevels && cefrLevels.length > 0) {
-    const placeholders = cefrLevels.map(() => '?').join(', ');
-    return runQuery<VocabularyItem>(
-      `SELECT * FROM vocabulary WHERE category = ? AND cefr_level IN (${placeholders}) ORDER BY frequency_rank`,
-      [category, ...cefrLevels]
-    );
-  }
-  return runQuery<VocabularyItem>(
-    'SELECT * FROM vocabulary WHERE category = ? ORDER BY frequency_rank',
-    [category]
-  );
-}
-
-export async function getVocabularyForReview(limit: number = 20, cefrLevels?: string[]): Promise<VocabularyItem[]> {
-  const now = Date.now();
-  if (cefrLevels && cefrLevels.length > 0) {
-    const placeholders = cefrLevels.map(() => '?').join(', ');
-    return runQuery<VocabularyItem>(
-      `SELECT v.* FROM vocabulary v
-       INNER JOIN user_vocabulary uv ON v.id = uv.vocabulary_id
-       WHERE (uv.next_review_at <= ? OR uv.next_review_at IS NULL)
-       AND v.cefr_level IN (${placeholders})
-       ORDER BY uv.next_review_at ASC
-       LIMIT ?`,
-      [now, ...cefrLevels, limit]
-    );
-  }
-  return runQuery<VocabularyItem>(
-    `SELECT v.* FROM vocabulary v
-     INNER JOIN user_vocabulary uv ON v.id = uv.vocabulary_id
-     WHERE uv.next_review_at <= ? OR uv.next_review_at IS NULL
-     ORDER BY uv.next_review_at ASC
-     LIMIT ?`,
-    [now, limit]
-  );
-}
-
-export async function getNewVocabulary(limit: number = 10, cefrLevels?: string[]): Promise<VocabularyItem[]> {
-  if (cefrLevels && cefrLevels.length > 0) {
-    const placeholders = cefrLevels.map(() => '?').join(', ');
-    return runQuery<VocabularyItem>(
-      `SELECT v.* FROM vocabulary v
-       WHERE v.id NOT IN (SELECT vocabulary_id FROM user_vocabulary)
-       AND v.cefr_level IN (${placeholders})
-       ORDER BY v.frequency_rank ASC
-       LIMIT ?`,
-      [...cefrLevels, limit]
-    );
-  }
-  return runQuery<VocabularyItem>(
-    `SELECT v.* FROM vocabulary v
-     WHERE v.id NOT IN (SELECT vocabulary_id FROM user_vocabulary)
-     ORDER BY v.frequency_rank ASC
-     LIMIT ?`,
-    [limit]
-  );
 }
 
 // ============================================
@@ -137,15 +69,6 @@ export async function getUserVocabulary(vocabularyId: string): Promise<UserVocab
   );
 }
 
-export async function createUserVocabulary(vocabularyId: string): Promise<string> {
-  const id = generateUUID();
-  await runStatement(
-    `INSERT INTO user_vocabulary (id, vocabulary_id, needs_sync) VALUES (?, ?, 1)`,
-    [id, vocabularyId]
-  );
-  return id;
-}
-
 export async function updateUserVocabularyAfterReview(
   vocabularyId: string,
   data: {
@@ -164,8 +87,10 @@ export async function updateUserVocabularyAfterReview(
   // funcionando hasta el paso 6. Ver docs/fsrs-migration.md.
   if (!userVocab) {
     const id = generateUUID();
+    // OR REPLACE: si entre la lectura y este insert la descarga ha creado la fila
+    // (hay una por palabra), manda el repaso recién hecho en vez de dar error.
     await runStatement(
-      `INSERT INTO user_vocabulary (
+      `INSERT OR REPLACE INTO user_vocabulary (
         id, vocabulary_id,
         stability, difficulty, elapsed_days, scheduled_days, learning_steps,
         reps, lapses, fsrs_state, due, last_review,
@@ -213,88 +138,8 @@ export async function updateUserVocabularyAfterReview(
 }
 
 // ============================================
-// STATS QUERIES
-// ============================================
-
-export interface StudyStats {
-  totalWords: number;
-  wordsLearning: number;
-  wordsReviewing: number;
-  wordsMastered: number;
-  wordsForReviewToday: number;
-  accuracy: number;
-}
-
-export async function getLearnedCountByCategory(): Promise<{ category: string; count: number }[]> {
-  return runQuery<{ category: string; count: number }>(`
-    SELECT v.category, COUNT(*) as count
-    FROM user_vocabulary uv
-    INNER JOIN vocabulary v ON uv.vocabulary_id = v.id
-    WHERE uv.mastery_level >= 1
-    GROUP BY v.category
-  `, []);
-}
-
-export async function getStudyStats(): Promise<StudyStats> {
-  const [counts] = await runQuery<{
-    total: number;
-    learning: number;
-    reviewing: number;
-    mastered: number;
-  }>(`
-    SELECT 
-      COUNT(*) as total,
-      SUM(CASE WHEN mastery_level = 1 THEN 1 ELSE 0 END) as learning,
-      SUM(CASE WHEN mastery_level = 2 THEN 1 ELSE 0 END) as reviewing,
-      SUM(CASE WHEN mastery_level = 3 THEN 1 ELSE 0 END) as mastered
-    FROM user_vocabulary
-  `);
-  
-  const [reviewCount] = await runQuery<{ count: number }>(
-    // COALESCE: filas de la era SM-2 (soft-reset) tienen due NULL; ver
-    // getDueVocabulary en vocabularyService.ts.
-    'SELECT COUNT(*) as count FROM user_vocabulary WHERE COALESCE(due, next_review_at) <= ?',
-    [Date.now()]
-  );
-  
-  const [accuracyResult] = await runQuery<{ correct: number; total: number }>(`
-    SELECT 
-      SUM(times_correct) as correct,
-      SUM(times_correct + times_incorrect) as total
-    FROM user_vocabulary
-  `);
-  
-  const accuracy = accuracyResult?.total > 0 
-    ? Math.round((accuracyResult.correct / accuracyResult.total) * 100) 
-    : 0;
-  
-  return {
-    totalWords: counts?.total || 0,
-    wordsLearning: counts?.learning || 0,
-    wordsReviewing: counts?.reviewing || 0,
-    wordsMastered: counts?.mastered || 0,
-    wordsForReviewToday: reviewCount?.count || 0,
-    accuracy,
-  };
-}
-
-// ============================================
 // SYNC QUERIES
 // ============================================
-
-export async function getUnsyncedRecords(tableName: string): Promise<any[]> {
-  return runQuery(
-    `SELECT * FROM ${tableName} WHERE needs_sync = 1`,
-    []
-  );
-}
-
-export async function markAsSynced(tableName: string, id: string): Promise<void> {
-  await runStatement(
-    `UPDATE ${tableName} SET needs_sync = 0 WHERE id = ?`,
-    [id]
-  );
-}
 
 export async function addToSyncQueue(
   tableName: string,
@@ -374,44 +219,25 @@ export async function updateGapFillProgress(
   if (existing) {
     const field = isCorrect ? 'times_correct' : 'times_incorrect';
     await runStatement(
-      `UPDATE user_gap_fill SET ${field} = ${field} + 1, last_attempted_at = ? WHERE exercise_id = ?`,
-      [now, exerciseId]
+      `UPDATE user_gap_fill SET ${field} = ${field} + 1, last_attempted_at = ?, last_correct = ? WHERE exercise_id = ?`,
+      [now, isCorrect ? 1 : 0, exerciseId]
     );
   } else {
     const id = generateUUID();
     await runStatement(
-      `INSERT INTO user_gap_fill (id, exercise_id, times_correct, times_incorrect, last_attempted_at)
-       VALUES (?, ?, ?, ?, ?)`,
-      [id, exerciseId, isCorrect ? 1 : 0, isCorrect ? 0 : 1, now]
+      `INSERT INTO user_gap_fill (id, exercise_id, times_correct, times_incorrect, last_attempted_at, last_correct)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, exerciseId, isCorrect ? 1 : 0, isCorrect ? 0 : 1, now, isCorrect ? 1 : 0]
     );
   }
 }
 
-export async function getGapFillStats(category: string): Promise<{ total: number; attempted: number; mastered: number }> {
-  const total = await getOne<{ count: number }>(
-    'SELECT COUNT(*) as count FROM gap_fill_exercises WHERE category = ?',
-    [category]
-  );
-  const attempted = await getOne<{ count: number }>(
-    `SELECT COUNT(DISTINCT ug.exercise_id) as count
-     FROM user_gap_fill ug
-     INNER JOIN gap_fill_exercises g ON g.id = ug.exercise_id
-     WHERE g.category = ?`,
-    [category]
-  );
-  const mastered = await getOne<{ count: number }>(
-    `SELECT COUNT(DISTINCT ug.exercise_id) as count
-     FROM user_gap_fill ug
-     INNER JOIN gap_fill_exercises g ON g.id = ug.exercise_id
-     WHERE g.category = ? AND ug.times_correct >= 2`,
-    [category]
-  );
-  return {
-    total: total?.count ?? 0,
-    attempted: attempted?.count ?? 0,
-    mastered: mastered?.count ?? 0,
-  };
-}
+// Error pendiente = el ÚLTIMO intento fue un fallo; al acertarlo deja de estarlo.
+// (Antes contaba cualquier fallo de la historia y la lista no se vaciaba nunca.)
+// last_correct es NULL en lo respondido antes de existir la columna: ahí decide
+// si pesan más los fallos que los aciertos.
+const PENDING_MISTAKE =
+  '(CASE WHEN ug.last_correct IS NULL THEN ug.times_incorrect > ug.times_correct ELSE ug.last_correct = 0 END)';
 
 export async function getGapFillMistakes(
   limit: number = 20
@@ -419,7 +245,7 @@ export async function getGapFillMistakes(
   return runQuery<GapFillExercise>(
     `SELECT g.* FROM gap_fill_exercises g
      INNER JOIN user_gap_fill ug ON g.id = ug.exercise_id
-     WHERE ug.times_incorrect > 0
+     WHERE ${PENDING_MISTAKE}
      ORDER BY (ug.times_incorrect - ug.times_correct) DESC, ug.last_attempted_at DESC
      LIMIT ?`,
     [limit]
@@ -431,7 +257,7 @@ export async function getGapFillMistakeCount(): Promise<number> {
     `SELECT COUNT(DISTINCT ug.exercise_id) as count
      FROM user_gap_fill ug
      INNER JOIN gap_fill_exercises g ON g.id = ug.exercise_id
-     WHERE ug.times_incorrect > 0`,
+     WHERE ${PENDING_MISTAKE}`,
     []
   );
   return result?.count ?? 0;

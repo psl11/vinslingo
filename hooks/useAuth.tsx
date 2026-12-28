@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { rememberAuthenticated, forgetAuthenticated, hasAuthenticatedBefore } from '../lib/auth/offlineSession';
 import { useUserStore } from '../stores/useUserStore';
 import { Session, User } from '@supabase/supabase-js';
+import { refreshVisibleStreak } from '../lib/services/lastStudyService';
 
 interface AuthState {
   user: User | null;
@@ -59,11 +60,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .eq('id', userId)
         .single();
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error loading profile:', error);
-      }
+      // Sin red o con el servidor caído, supabase-js no lanza: devuelve `error`. Hay
+      // que conservar el último perfil conocido; antes se seguía como si el usuario
+      // no tuviera perfil y se machacaba con uno a cero (nivel 1, 0 XP).
+      // PGRST116 = de verdad no hay fila: usuario nuevo.
+      if (error && error.code !== 'PGRST116') throw error;
 
       if (data) {
+        const serverStreak = data.current_streak || 0;
         setProfile({
           id: data.id,
           username: data.username,
@@ -71,12 +75,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           nativeLanguage: data.native_language || 'es',
           targetLanguage: data.target_language || 'en',
           dailyGoalMinutes: data.daily_goal_minutes || 10,
-          currentStreak: data.current_streak || 0,
+          currentStreak: serverStreak,
           longestStreak: data.longest_streak || 0,
           totalXp: data.total_xp || 0,
           cefrLevel: data.cefr_level || 'A1',
           createdAt: data.created_at,
         });
+        // En segundo plano: el arranque no espera a esta consulta.
+        void refreshVisibleStreak(userId, serverStreak);
       } else {
         // Create default profile for new user
         const newProfile = {

@@ -93,6 +93,12 @@ perder el estado de la pantalla.
 - **Rejilla**: en pantalla ancha (`isWide`), las tarjetas de Aprender fluyen en
   dos columnas (`styles.grid` + `styles.gridItem`).
 - **Ejercicios**: las tarjetas de estudio se limitan a `layout.studyMaxWidth`.
+- **Tarjetas de ejercicio**: usar siempre
+  [`CardShell`](../components/cards/CardShell.tsx). El contenido hace scroll si no
+  cabe y el botón de seguir va en `footer`, siempre visible. En el reverso de
+  `FlashCard` la letra se encoge como mucho al 85 %; más denso, scroll.
+- **Pantallas bajas** (`isShort`, menos de `layout.shortMaxHeight`): las tarjetas
+  ocupan todo el alto y se ocultan los contadores de sesión.
 - **Barra de pestañas**: `computeTabBar(insets.bottom, isWide)`. El margen seguro
   inferior y el relleno propio **no se suman** (dejaban ~60 pt en blanco bajo las
   etiquetas). En la PWA `insets.bottom` **no es 0**: en el Duo son ~34 pt. En
@@ -102,3 +108,9 @@ Medidas de referencia tomadas en un iPhone Duo real con la PWA (dic 2026):
 exterior ~380 pt de ancho útil (compacta, una columna); interior en horizontal
 ~810 x 626 pt (ancha, dos columnas). En ambas la barra de estado va a la derecha
 y queda fuera del área de la web.
+
+## Accesibilidad
+
+- `PressableScale` y `ActionButton` ya se anuncian como botón. Si solo contienen un
+  icono, `accessibilityLabel` es obligatorio. En chips y opciones, pasar `selected`.
+- Texto pequeño: al menos 4,5:1 de contraste. `textTertiary` se oscureció por esto.

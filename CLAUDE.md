@@ -27,6 +27,13 @@ reflejado en un `.md` del repo (`docs/` o este CLAUDE.md), no solo en el código
 para que otra persona que trabaje con Claude Code tenga el contexto. Las
 funcionalidades de aprendizaje están resumidas en [`docs/features.md`](docs/features.md).
 
+## Estudio y sincronización
+
+Todo estudio se guarda a través de `reviewWord` y `recordStudySession`
+([`lib/services/studyService.ts`](lib/services/studyService.ts)); ninguna pantalla
+escribe progreso por su cuenta. Reglas y motivos en
+[`docs/architecture.md`](docs/architecture.md).
+
 ## Sin conexión (regla de oro)
 
 **Estudiar nunca debe requerir red.** Todo el material vive en SQLite local y los
